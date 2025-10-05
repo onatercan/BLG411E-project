@@ -1,9 +1,9 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { createZodDto } from 'nestjs-zod';
+import { z } from 'zod';
 
 import { ExampleSchema } from '@shared/example';
 
-class ExampleDto extends createZodDto(ExampleSchema) {}
+type ExampleDto = z.infer<typeof ExampleSchema>;
 
 @Controller()
 export class AppController {
