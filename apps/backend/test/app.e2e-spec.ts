@@ -18,8 +18,8 @@ describe('AppController (e2e)', () => {
 
   it('/ (GET)', () => {
     return request(app.getHttpServer())
-      .get('/')
-      .query({ name: 'John', age: 25 })
+      .post('/')
+      .send({ name: 'John', age: 25 })
       .expect(200)
       .expect('Hello John 25');
   });

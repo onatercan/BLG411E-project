@@ -14,13 +14,13 @@ describe('AppController', () => {
 
   describe('root', () => {
     it('should return greeting with name and age', () => {
-      const query = { name: 'John', age: 25 };
-      expect(appController.getHello(query)).toBe('Hello John 25');
+      const body = { name: 'John', age: 25 };
+      expect(appController.hello(body)).toBe('Hello John 25');
     });
 
     it('should handle different names and ages', () => {
-      const query = { name: 'Jane', age: 30 };
-      expect(appController.getHello(query)).toBe('Hello Jane 30');
+      const body = { name: 'Jane', age: 30 };
+      expect(appController.hello(body)).toBe('Hello Jane 30');
     });
   });
 });
