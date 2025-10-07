@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]    # Run when you push to main or master
+  pull_request:
+    branches: [main, master]    # Run when someone opens a PR to main/master
+
+jobs:
+  lint-build:
+    runs-on: ubuntu-latest      # The "computer" GitHub will use
+
+    steps:
+      # Step 1: Get your code
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      # Step 2: Install Node.js (the environment)
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20       # You can change to 18 or 22 if needed
+          cache: 'pnpm'          # This speeds up installs
+
+      # Step 3: Install pnpm (the package manager you're using)
+      - name: Install pnpm
+        run: npm install -g pnpm@latest
+
+      # Step 4: Install all your dependencies
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Step 5: Lint both apps (check code style)
+      - name: Lint Backend (NestJS)
+        run: pnpm --filter ./apps/backend lint
+
+      - name: Lint Frontend (NextJS)
+        run: pnpm --filter ./apps/frontend-web lint
+
+      # Step 6: Type-check (run TypeScript check without building)
+      - name: Type Check Backend
+        run: pnpm --filter ./apps/backend typecheck
+
+      - name: Type Check Frontend
+        run: pnpm --filter ./apps/frontend-web typecheck
+
+      # Step 7: Build both apps
+      - name: Build Backend
+        run: pnpm --filter ./apps/backend build
+
+      - name: Build Frontend
+        run: pnpm --filter ./apps/frontend-web build
