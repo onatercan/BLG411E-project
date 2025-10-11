@@ -21,30 +21,33 @@ jobs:
         with:
           node-version: 20       # You can change to 18 or 22 if needed
           cache: 'pnpm'          # This speeds up installs
-
-      # Step 3: Install pnpm (the package manager you're using)
-      - name: Install pnpm
-        run: npm install -g pnpm@latest
-
-      # Step 4: Install all your dependencies
+          
+          # 3️ Setup pnpm
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9              
+          run_install: false      
+          
+      # 4️ Install all dependencies using pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Step 5: Lint both apps (check code style)
+      # 5️ Lint both apps
       - name: Lint Backend (NestJS)
         run: pnpm --filter ./apps/backend lint
 
       - name: Lint Frontend (NextJS)
         run: pnpm --filter ./apps/frontend-web lint
 
-      # Step 6: Type-check (run TypeScript check without building)
+      # 6️ Type-check both apps
       - name: Type Check Backend
         run: pnpm --filter ./apps/backend typecheck
 
       - name: Type Check Frontend
         run: pnpm --filter ./apps/frontend-web typecheck
 
-      # Step 7: Build both apps
+      # 7️ Build both apps
       - name: Build Backend
         run: pnpm --filter ./apps/backend build
 
