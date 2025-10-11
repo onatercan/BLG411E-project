@@ -2,52 +2,60 @@ name: CI
 
 on:
   push:
-    branches: [main, master]    # Run when you push to main or master
+    branches: [main, master]
   pull_request:
-    branches: [main, master]    # Run when someone opens a PR to main/master
+    branches: [main, master]
 
 jobs:
   lint-build:
-    runs-on: ubuntu-latest      # The "computer" GitHub will use
+    runs-on: ubuntu-latest
 
     steps:
-      # Step 1: Get your code
+      # 1️ Download your repo
       - name: Checkout repo
         uses: actions/checkout@v4
 
-      # Step 2: Install Node.js (the environment)
+      # 2️ Setup Node.js (no cache yet)
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20       # You can change to 18 or 22 if needed
-          cache: 'pnpm'          # This speeds up installs
-          
-          # 3️ Setup pnpm
+          node-version: 20
+
+      # 3️ Setup pnpm properly
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 9              
-          run_install: false      
-          
-      # 4️ Install all dependencies using pnpm
+          version: 9       # match your local version
+          run_install: false
+
+      # 4️ Cache pnpm store for faster builds
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ~/.pnpm-store
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      # 5️ Install dependencies (uses pnpm)
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # 5️ Lint both apps
+      # 6️ Lint both apps
       - name: Lint Backend (NestJS)
         run: pnpm --filter ./apps/backend lint
 
       - name: Lint Frontend (NextJS)
         run: pnpm --filter ./apps/frontend-web lint
 
-      # 6️ Type-check both apps
+      # 7️ Type-check both apps
       - name: Type Check Backend
         run: pnpm --filter ./apps/backend typecheck
 
       - name: Type Check Frontend
         run: pnpm --filter ./apps/frontend-web typecheck
 
-      # 7️ Build both apps
+      # 8️ Build both apps
       - name: Build Backend
         run: pnpm --filter ./apps/backend build
 
