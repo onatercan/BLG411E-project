@@ -91,7 +91,8 @@
     "coverageDirectory": "../coverage",
     "testEnvironment": "node",
     "moduleNameMapper": {
-      "^@shared/(.*)$": "<rootDir>/../../../packages/shared/src/$1"
+      "^@shared/(.*)$": "<rootDir>/../../../packages/shared/src/$1",
+      "^src/(.*)$": "<rootDir>/$1"
     }
   }
 }
