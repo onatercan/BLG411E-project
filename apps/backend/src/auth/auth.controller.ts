@@ -21,7 +21,6 @@ export class AuthController {
     @Body() registerDto: RegisterDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    console.log('registerDto', registerDto);
     return this.authService.register(registerDto, res);
   }
 
@@ -31,14 +30,12 @@ export class AuthController {
     @Body() loginDto: LoginDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    console.log('loginDto', loginDto);
     return this.authService.login(loginDto, res);
   }
 
   @Post('logout')
   @HttpCode(HttpStatus.OK)
   async logout(@Res({ passthrough: true }) res: Response) {
-    console.log('logout');
     return this.authService.logout(res);
   }
 

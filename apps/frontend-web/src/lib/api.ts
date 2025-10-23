@@ -10,7 +10,6 @@ const BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
 if (!BASE_URL) {
   throw new Error("NEXT_PUBLIC_BACKEND_URL is not set");
 }
-console.log("BASE_URL", BASE_URL);
 
 class ApiError extends Error {
   constructor(message: string, public status: number, public response?: any) {
