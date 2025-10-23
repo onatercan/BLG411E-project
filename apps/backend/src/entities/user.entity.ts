@@ -54,5 +54,5 @@ export class User {
    * set the `deletedAt` date.
    */
   @DeleteDateColumn({ type: 'timestamptz', nullable: true })
-  deletedAt: Date;
+  deletedAt: Date | null;
 }
