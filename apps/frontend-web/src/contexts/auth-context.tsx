@@ -15,6 +15,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  refreshAuth: () => Promise<void>;
   isLoading: boolean;
 }
 
@@ -30,12 +31,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const data = await api.auth.getMe();
         setUser(data.user);
       } catch (error) {
+        console.log("Auth check failed:", error);
         setUser(null);
       } finally {
         setIsLoading(false);
       }
     };
-    checkAuth();
+
+    const timeoutId = setTimeout(checkAuth, 100);
+    return () => clearTimeout(timeoutId);
   }, []);
 
   const login = async (email: string, password: string) => {
@@ -68,8 +72,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const refreshAuth = async () => {
+    try {
+      const data = await api.auth.getMe();
+      setUser(data.user);
+    } catch (error) {
+      console.log("Auth refresh failed:", error);
+      setUser(null);
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, isLoading }}>
+    <AuthContext.Provider
+      value={{ user, login, register, logout, refreshAuth, isLoading }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -41,12 +41,18 @@ export class AuthController {
 
   @Get('me')
   async getMe(@Request() req) {
+    console.log('Cookies received:', req.cookies);
     const sessionToken = req.cookies?.session;
+    console.log('Session token:', sessionToken);
+
     if (!sessionToken) {
+      console.log('No session token found');
       return { user: null };
     }
 
     const user = await this.authService.validateSession(sessionToken);
+    console.log('User from session:', user ? 'Found' : 'Not found');
+
     if (!user) {
       return { user: null };
     }

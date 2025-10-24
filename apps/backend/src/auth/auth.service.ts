@@ -47,8 +47,9 @@ export class AuthService {
     res.cookie('session', sessionToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      sameSite: 'lax',
       maxAge: 24 * 60 * 60 * 1000,
+      path: '/',
     });
 
     return {
@@ -76,8 +77,9 @@ export class AuthService {
     res.cookie('session', sessionToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      sameSite: 'lax',
       maxAge: 24 * 60 * 60 * 1000,
+      path: '/',
     });
 
     return {
@@ -94,7 +96,7 @@ export class AuthService {
   }
 
   logout(res: Response): LogoutResponse {
-    res.clearCookie('session');
+    res.clearCookie('session', { path: '/' });
     return { message: 'Logout successful' };
   }
 
@@ -110,12 +112,27 @@ export class AuthService {
 
   async validateSession(sessionToken: string): Promise<User | null> {
     try {
+      console.log('Validating session token:', sessionToken);
       const decoded = JSON.parse(
         Buffer.from(sessionToken, 'base64').toString(),
       );
+      console.log('Decoded session:', decoded);
+
+      // Check if the session token is not too old (24 hours)
+      const tokenAge = Date.now() - decoded.timestamp;
+      const maxAge = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
+      console.log('Token age:', tokenAge, 'Max age:', maxAge);
+
+      if (tokenAge > maxAge) {
+        console.log('Session token expired');
+        return null;
+      }
+
       const user = await this.usersService.findOne(decoded.email);
+      console.log('User found:', user ? 'Yes' : 'No');
       return user;
-    } catch {
+    } catch (error) {
+      console.log('Session validation error:', error);
       return null;
     }
   }
