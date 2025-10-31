@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import * as dotenv from 'dotenv';
 
 dotenv.config();
@@ -23,4 +24,7 @@ export const CONFIG = {
   },
 };
 
-console.log(CONFIG);
+if (process.env.NODE_ENV === 'development') {
+  const logger = new Logger('Config');
+  logger.log('Using configuration', CONFIG);
+}
