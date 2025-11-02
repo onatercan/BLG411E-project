@@ -1,17 +1,11 @@
 "use client";
+import React from "react";
+import { WishlistProvider } from "@/src/contexts/WishlistContext";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ThemeProvider } from "next-themes";
-import { AuthProvider } from "@/contexts/auth-context";
-
-const queryClient = new QueryClient();
-
-export function Providers({ children }: { children: React.ReactNode }) {
+export default function Providers({ children }: { children: React.ReactNode }) {
   return (
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-        <AuthProvider>{children}</AuthProvider>
-      </ThemeProvider>
-    </QueryClientProvider>
+    <WishlistProvider>
+      {children}
+    </WishlistProvider>
   );
 }
