@@ -15,11 +15,15 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/auth-context";
 
 interface LoginDialogProps {
-  children: React.ReactNode;
+  children?: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
-export function LoginDialog({ children }: LoginDialogProps) {
-  const [isOpen, setIsOpen] = useState(false);
+export function LoginDialog({ children, open: controlledOpen, onOpenChange }: LoginDialogProps) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen;
+  const setIsOpen = onOpenChange || setInternalOpen;
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -58,7 +62,7 @@ export function LoginDialog({ children }: LoginDialogProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
+      {children && <DialogTrigger asChild>{children}</DialogTrigger>}
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>{isLogin ? "Login" : "Register"}</DialogTitle>

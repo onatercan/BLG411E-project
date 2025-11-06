@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { LoginDialog } from "@/components/auth/login-dialog";
 import { UserMenu } from "@/components/auth/user-menu";
@@ -25,16 +26,23 @@ export default function Home() {
           </h1>
         </div>
 
-        <div className="flex justify-center space-x-4">
-          {user ? (
-            <UserMenu />
-          ) : (
-            <LoginDialog>
-              <Button className="bg-blue-600 hover:bg-blue-700 text-white">
-                Login / Register
-              </Button>
-            </LoginDialog>
-          )}
+        <div className="flex flex-col items-center space-y-4">
+          <div className="flex justify-center space-x-4">
+            {user ? (
+              <UserMenu />
+            ) : (
+              <LoginDialog>
+                <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                  Login / Register
+                </Button>
+              </LoginDialog>
+            )}
+          </div>
+          <Link href="/products">
+            <Button variant="outline" className="bg-white dark:bg-gray-800">
+              Browse All Products →
+            </Button>
+          </Link>
         </div>
 
         {user && (
