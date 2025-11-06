@@ -24,7 +24,8 @@ async function bootstrap() {
   );
   SwaggerModule.setup('api', app, cleanupOpenApiDoc(document));
 
-  await app.listen(process.env.PORT ?? 8080);
+  const port = parseInt(process.env.PORT ?? '8080', 10);
+  await app.listen(port, '127.0.0.1');
 }
 
 bootstrap().catch(console.error);

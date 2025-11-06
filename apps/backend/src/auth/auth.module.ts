@@ -15,5 +15,6 @@ import { RolesGuard } from './roles.guard';
     LocalStrategy,
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
+  exports: [AuthService],
 })
 export class AuthModule {}

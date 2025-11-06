@@ -5,6 +5,12 @@ import {
   LoginRequest,
   User,
 } from "@shared/auth";
+import {
+  Product,
+  ProductWithReviews,
+  Review,
+  CreateReviewRequest,
+} from "@shared/products";
 
 const BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
 if (!BASE_URL) {
@@ -72,6 +78,80 @@ export const api = {
         credentials: "include",
       });
       return handleResponse<{ user: User | null }>(response);
+    },
+  },
+
+  products: {
+    async getAll(params?: {
+      category?: string;
+      limit?: number;
+      offset?: number;
+    }): Promise<{ products: Product[] }> {
+      const queryParams = new URLSearchParams();
+      if (params?.category) queryParams.append("category", params.category);
+      if (params?.limit) queryParams.append("limit", params.limit.toString());
+      if (params?.offset)
+        queryParams.append("offset", params.offset.toString());
+
+      const response = await fetch(
+        `${BASE_URL}/products${queryParams.toString() ? `?${queryParams}` : ""}`,
+        {
+          method: "GET",
+          credentials: "include",
+        }
+      );
+      return handleResponse<{ products: Product[] }>(response);
+    },
+
+    async getById(id: string): Promise<{ product: ProductWithReviews }> {
+      const response = await fetch(`${BASE_URL}/products/${id}`, {
+        method: "GET",
+        credentials: "include",
+      });
+      return handleResponse<{ product: ProductWithReviews }>(response);
+    },
+
+    async createReview(
+      productId: string,
+      data: CreateReviewRequest
+    ): Promise<{ review: Review }> {
+      const response = await fetch(`${BASE_URL}/products/${productId}/reviews`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify(data),
+      });
+      return handleResponse<{ review: Review }>(response);
+    },
+
+    async getReviews(productId: string): Promise<{ reviews: Review[] }> {
+      const response = await fetch(
+        `${BASE_URL}/products/${productId}/reviews`,
+        {
+          method: "GET",
+          credentials: "include",
+        }
+      );
+      return handleResponse<{ reviews: Review[] }>(response);
+    },
+
+    async getRecommendations(
+      productId: string,
+      limit?: number
+    ): Promise<{ products: Product[] }> {
+      const queryParams = new URLSearchParams();
+      if (limit) queryParams.append("limit", limit.toString());
+
+      const response = await fetch(
+        `${BASE_URL}/products/${productId}/recommendations${queryParams.toString() ? `?${queryParams}` : ""}`,
+        {
+          method: "GET",
+          credentials: "include",
+        }
+      );
+      return handleResponse<{ products: Product[] }>(response);
     },
   },
 };

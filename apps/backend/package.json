@@ -21,7 +21,8 @@
     "typeorm": "typeorm-ts-node-commonjs",
     "db:migrate:generate": "pnpm typeorm migration:generate -d src/data-source.ts",
     "db:migrate:run": "pnpm typeorm migration:run -d src/data-source.ts",
-    "db:migrate:revert": "pnpm typeorm migration:revert -d src/data-source.ts"
+    "db:migrate:revert": "pnpm typeorm migration:revert -d src/data-source.ts",
+    "db:seed": "ts-node -r tsconfig-paths/register src/seed.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
@@ -36,6 +37,7 @@
     "cookie-parser": "^1.4.7",
     "dotenv": "^17.2.3",
     "nestjs-zod": "^5.0.1",
+    "next": "^16.0.1",
     "passport": "^0.7.0",
     "passport-local": "^1.0.0",
     "pg": "^8.16.3",
