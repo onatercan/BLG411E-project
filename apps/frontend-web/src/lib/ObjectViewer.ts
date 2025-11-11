@@ -13,13 +13,15 @@ class TextureDetails {
 class CustomizationDetails {
   name!: string;
   colors!: string[];
-  textures?: TextureDetails[];
+  textures?: (TextureDetails | null)[];
 
   static async tryGet(name: string) {
     const raw = await fetch(`models/${name}.schema.json`);
     const details = (await raw.json()) as CustomizationDetails;
 
     details.textures?.forEach((tex) => {
+      if (tex == null) return;
+       
       tex.transparent ??= false;
       tex.wrap ??= true;
     });
@@ -139,6 +141,8 @@ export default class ObjectViewer {
 
         const textureLoader = new THREE.TextureLoader();
         this.customizationDetails?.textures?.forEach((textureDetails, i) => {
+          if (textureDetails == null) return;
+
           textureLoader.load(`textures/${textureDetails.name}.png`,
             (texture) => {
               
