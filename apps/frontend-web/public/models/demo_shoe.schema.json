@@ -1,0 +1,15 @@
+{
+    "name": "demo_shoe",
+    "colors": [
+        "#656500",
+        "#FFFF55"
+    ],
+    "textures": [
+        {
+            "name": "demo_opaque"
+        },
+        {
+            "name": "demo_transparent"
+        }
+    ]
+}
