@@ -82,8 +82,10 @@ export default class ObjectViewer {
     this.camera.position.set(-10, 10, 0);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.target.set(0, 0, 0);
-    this.controls.minDistance = 5;
-    this.controls.maxDistance = 30;
+    this.controls.minPolarAngle = 0;
+    this.controls.maxPolarAngle = Math.PI * 0.5;
+    this.controls.minDistance = 4;
+    this.controls.maxDistance = 20;
     this.controls.update();
 
     // load model
@@ -157,6 +159,10 @@ export default class ObjectViewer {
 
         // add to scene
         this.scene.add(gltf.scene);
+
+        // focus camera to this
+        const boundingBox = new THREE.Box3().expandByObject(gltf.scene);
+        boundingBox.getCenter(this.controls.target);  // ?? why vec3 is a class :D
       });
   }
 
