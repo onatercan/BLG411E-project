@@ -12,7 +12,7 @@ import {
 import { useAuth } from "@/contexts/auth-context";
 import { useWishlist } from "@/contexts/wishlist-context";
 import Link from "next/link";
-import { Heart, ShoppingCart } from "lucide-react";
+import { CalendarDays, Heart, ShoppingCart, Trophy } from "lucide-react";
 
 export function UserMenu() {
   const { user, logout } = useAuth();
@@ -74,6 +74,18 @@ export function UserMenu() {
                     {totalItems}
                   </span>
                 )}
+              </Button>
+            </Link>
+            <Link href="/gamification">
+              <Button variant="outline" className="w-full justify-start">
+                <Trophy className="w-4 h-4 mr-2" />
+                Gamification Hub
+              </Button>
+            </Link>
+            <Link href="/events">
+              <Button variant="outline" className="w-full justify-start">
+                <CalendarDays className="w-4 h-4 mr-2" />
+                Events & Raffles
               </Button>
             </Link>
             <Link href="/products">
