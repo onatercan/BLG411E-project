@@ -1,11 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { Product } from "@shared/products";
-import { Star } from "lucide-react";
+import { BadgeCheck, Star } from "lucide-react";
 import { SizeSelector } from "./size-selector";
 import { VisitorCount } from "./visitor-count";
 import { InstallmentsInfo } from "./installments-info";
+import { Button } from "../ui/button";
 
 interface ProductInfoTopProps {
   product: Product;
@@ -68,8 +70,8 @@ export function ProductInfoTop({ product, onSizeSelectionChange, onUnavailableSi
 
   return (
     <div className="space-y-6">
-      {/* Title and rating */}
-      <div className="space-y-2">
+      {/* Title, rating, legit check */}
+      <div className="space-y-3">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
           {product.name}
         </h1>
@@ -96,6 +98,19 @@ export function ProductInfoTop({ product, onSizeSelectionChange, onUnavailableSi
         
         {/* Visitor Count */}
         <VisitorCount productId={product.id} />
+
+        {/* Legit check status */}
+        <div className="flex flex-wrap gap-3 items-center">
+          <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 px-3 py-1 text-xs font-semibold uppercase tracking-wide">
+            <BadgeCheck className="h-4 w-4" aria-hidden />
+            Legit check ready
+          </span>
+          <Button asChild variant="outline" size="sm" className="text-sm">
+            <Link href={`/legit-check/${product.id}`} prefetch={false}>
+              View COA & checklist
+            </Link>
+          </Button>
+        </div>
       </div>
 
       {/* Price */}
