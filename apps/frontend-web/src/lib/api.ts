@@ -83,15 +83,34 @@ export const api = {
 
   products: {
     async getAll(params?: {
-      category?: string;
+      page?: number;
       limit?: number;
-      offset?: number;
-    }): Promise<{ products: Product[] }> {
+      search?: string;
+      category?: string; // Comma-separated categories
+      brand?: string; // Comma-separated brands (from specifications.Brand)
+      seller?: string; // Comma-separated sellers (from seller.name)
+      minPrice?: number;
+      maxPrice?: number;
+      inStock?: boolean;
+      discountOnly?: boolean;
+      rating?: number;
+      sort?: 'price_asc' | 'price_desc' | 'newest' | 'popular' | 'discount' | 'az' | 'za';
+      attributes?: string;
+    }): Promise<{ products: Product[]; total: number; page: number; limit: number; totalPages: number }> {
       const queryParams = new URLSearchParams();
-      if (params?.category) queryParams.append("category", params.category);
+      if (params?.page) queryParams.append("page", params.page.toString());
       if (params?.limit) queryParams.append("limit", params.limit.toString());
-      if (params?.offset)
-        queryParams.append("offset", params.offset.toString());
+      if (params?.search) queryParams.append("search", params.search);
+      if (params?.category) queryParams.append("category", params.category);
+      if (params?.brand) queryParams.append("brand", params.brand);
+      if (params?.seller) queryParams.append("seller", params.seller);
+      if (params?.minPrice !== undefined) queryParams.append("minPrice", params.minPrice.toString());
+      if (params?.maxPrice !== undefined) queryParams.append("maxPrice", params.maxPrice.toString());
+      if (params?.inStock !== undefined) queryParams.append("inStock", params.inStock.toString());
+      if (params?.discountOnly !== undefined) queryParams.append("discountOnly", params.discountOnly.toString());
+      if (params?.rating !== undefined) queryParams.append("rating", params.rating.toString());
+      if (params?.sort) queryParams.append("sort", params.sort);
+      if (params?.attributes) queryParams.append("attributes", params.attributes);
 
       const response = await fetch(
         `${BASE_URL}/products${queryParams.toString() ? `?${queryParams}` : ""}`,
@@ -100,7 +119,7 @@ export const api = {
           credentials: "include",
         }
       );
-      return handleResponse<{ products: Product[] }>(response);
+      return handleResponse<{ products: Product[]; total: number; page: number; limit: number; totalPages: number }>(response);
     },
 
     async getById(id: string): Promise<{ product: ProductWithReviews }> {

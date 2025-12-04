@@ -18,6 +18,7 @@ import {
   CreateProductDto,
   CreateReviewDto,
   CreateSellerDto,
+  GetProductsDto,
 } from './products.dto';
 
 @ApiTags('products')
@@ -29,19 +30,11 @@ export class ProductsController {
   ) {}
 
   @Get()
-  @ApiOperation({ summary: 'Get all products' })
-  @ApiResponse({ status: 200, description: 'List of products' })
-  async findAll(
-    @Query('category') category?: string,
-    @Query('limit') limit?: string,
-    @Query('offset') offset?: string,
-  ) {
-    const products = await this.productsService.findAll(
-      category,
-      limit ? parseInt(limit, 10) : undefined,
-      offset ? parseInt(offset, 10) : undefined,
-    );
-    return { products };
+  @ApiOperation({ summary: 'Get all products with filtering, sorting, and pagination' })
+  @ApiResponse({ status: 200, description: 'List of products with pagination metadata' })
+  async findAll(@Query() query: GetProductsDto) {
+    const result = await this.productsService.findAllWithFilters(query);
+    return result;
   }
 
   @Get(':id')

@@ -1,0 +1,35 @@
+"use client";
+
+import { Product } from "@shared/products";
+import { ProductCard } from "./product-card";
+
+interface ProductGridProps {
+  products: Product[];
+  onQuickView?: (product: Product) => void;
+}
+
+export function ProductGrid({ products, onQuickView }: ProductGridProps) {
+  if (products.length === 0) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-gray-600 dark:text-gray-400">
+          No products found. Try adjusting your filters.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      {products.map((product) => (
+        <ProductCard
+          key={product.id}
+          product={product}
+          viewMode="grid"
+          onQuickView={onQuickView}
+        />
+      ))}
+    </div>
+  );
+}
+
