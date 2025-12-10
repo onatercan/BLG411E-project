@@ -1,5 +1,20 @@
 import { z } from 'zod';
 
+// Product Variant Schema
+export const ProductVariantSchema = z.object({
+  id: z.string().uuid(),
+  productId: z.string().uuid().optional(), // Optional for creation flow before ID is assigned
+  sku: z.string().min(1),
+  size: z.string().min(1),
+  color: z.string().min(1),
+  stockQuantity: z.number().int().min(0),
+  priceModifier: z.number().default(0),
+  createdAt: z.string().datetime().optional(),
+  updatedAt: z.string().datetime().optional(),
+});
+
+export type ProductVariant = z.infer<typeof ProductVariantSchema>;
+
 // Seller schemas
 export const SellerSchema = z.object({
   id: z.string().uuid(),
@@ -33,6 +48,7 @@ export const ProductSchema = z.object({
   totalReviews: z.number().int().min(0),
   seller: SellerSchema,
   sellerId: z.string().uuid(),
+  variants: z.array(ProductVariantSchema).optional(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
 });
@@ -57,6 +73,14 @@ export const ReviewSchema = z.object({
 export type Review = z.infer<typeof ReviewSchema>;
 
 // Request DTOs
+export const CreateProductVariantRequestSchema = z.object({
+  sku: z.string().min(1),
+  size: z.string().min(1),
+  color: z.string().min(1),
+  stockQuantity: z.number().int().min(0),
+  priceModifier: z.number().default(0),
+});
+
 export const CreateProductRequestSchema = z.object({
   name: z.string().min(1),
   description: z.string().min(1),
@@ -64,7 +88,13 @@ export const CreateProductRequestSchema = z.object({
   images: z.array(z.string()).optional().default([]),
   category: z.string().nullable().optional(),
   stock: z.number().int().min(0).default(0),
-  sellerId: z.string().uuid(),
+  variants: z.array(CreateProductVariantRequestSchema).optional().default([]),
+});
+
+export const UpdateProductRequestSchema = CreateProductRequestSchema.partial().extend({
+    variants: z.array(CreateProductVariantRequestSchema.extend({
+        id: z.string().uuid().optional(), // ID optional if it's a new variant on update
+    })).optional(),
 });
 
 export const CreateReviewRequestSchema = z.object({
@@ -80,6 +110,8 @@ export const CreateSellerRequestSchema = z.object({
 
 // Response types
 export type CreateProductRequest = z.infer<typeof CreateProductRequestSchema>;
+export type CreateProductVariantRequest = z.infer<typeof CreateProductVariantRequestSchema>;
+export type UpdateProductRequest = z.infer<typeof UpdateProductRequestSchema>;
 export type CreateReviewRequest = z.infer<typeof CreateReviewRequestSchema>;
 export type CreateSellerRequest = z.infer<typeof CreateSellerRequestSchema>;
 
@@ -89,4 +121,3 @@ export const ProductWithReviewsSchema = ProductSchema.extend({
 });
 
 export type ProductWithReviews = z.infer<typeof ProductWithReviewsSchema>;
-
