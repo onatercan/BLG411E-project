@@ -15,6 +15,7 @@ import { ProductQA } from "@/components/product/product-qa";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { RecentlyViewed } from "@/components/product/recently-viewed";
+import { ChevronDown } from "lucide-react";
 
 const RECENTLY_VIEWED_KEY = "recently_viewed_products";
 
@@ -23,27 +24,33 @@ export default function ProductDetailPage() {
   const productId = params.id as string;
   const { data: product, isLoading, error } = useProduct(productId);
   const [isSelectedSizeInStock, setIsSelectedSizeInStock] = useState(true);
-  const [unavailableSizes, setUnavailableSizes] = useState<{ size: string; stock: number }[]>([]);
+  const [unavailableSizes, setUnavailableSizes] = useState<
+    { size: string; stock: number }[]
+  >([]);
 
   // Track recently viewed
   useEffect(() => {
     if (product) {
       const saved = localStorage.getItem(RECENTLY_VIEWED_KEY);
       let recent: any[] = saved ? JSON.parse(saved) : [];
-      
+
       // Remove current product if exists
-      recent = recent.filter(item => item.id !== productId);
-      
+      recent = recent.filter((item) => item.id !== productId);
+
       // Add current product to the beginning
       const toNumber = (value: number | string | null | undefined): number => {
         if (value === null || value === undefined) return 0;
-        return typeof value === 'number' ? value : parseFloat(String(value)) || 0;
+        return typeof value === "number"
+          ? value
+          : parseFloat(String(value)) || 0;
       };
-      
-      const finalPrice = product.salePrice && toNumber(product.salePrice) < toNumber(product.price) 
-        ? product.salePrice 
-        : product.price;
-      
+
+      const finalPrice =
+        product.salePrice &&
+        toNumber(product.salePrice) < toNumber(product.price)
+          ? product.salePrice
+          : product.price;
+
       recent.unshift({
         id: product.id,
         name: product.name,
@@ -53,10 +60,10 @@ export default function ProductDetailPage() {
         }).format(toNumber(finalPrice)),
         image: product.images[0] || "",
       });
-      
+
       // Keep only last 10
       recent = recent.slice(0, 10);
-      
+
       localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(recent));
     }
   }, [product, productId]);
@@ -65,8 +72,9 @@ export default function ProductDetailPage() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center space-y-4">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto" />
-          <p className="text-gray-600 dark:text-gray-400">Loading product...</p>
+          <p className="uppercase tracking-widest animate-pulse">
+            Loading product...
+          </p>
         </div>
       </div>
     );
@@ -76,14 +84,17 @@ export default function ProductDetailPage() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center space-y-4">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-            Product Not Found
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400">
+          <h1 className="text-2xl font-bold uppercase">Product Not Found</h1>
+          <p className="text-muted-foreground">
             The product you're looking for doesn't exist or has been removed.
           </p>
           <Link href="/">
-            <Button>Go Back Home</Button>
+            <Button
+              variant="outline"
+              className="rounded-none uppercase border-border text-foreground hover:bg-secondary"
+            >
+              Go Back Home
+            </Button>
           </Link>
         </div>
       </div>
@@ -91,41 +102,47 @@ export default function ProductDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Breadcrumb */}
-        <nav className="mb-6 text-sm">
-          <ol className="flex items-center space-x-2 text-gray-600 dark:text-gray-400">
+    <div className="min-h-screen bg-background pb-24">
+      <div className="container mx-auto px-4 scale-[0.9] origin-top">
+        <nav className="py-6 text-sm font-mono uppercase tracking-widest mb-6">
+          <ol className="flex items-center space-x-2 text-muted-foreground">
             <li>
-              <Link href="/" className="hover:text-gray-900 dark:hover:text-gray-100">
+              <Link
+                href="/"
+                className="hover:text-foreground transition-colors"
+              >
                 Home
               </Link>
             </li>
             <li>/</li>
             <li>
-              <Link href="/products" className="hover:text-gray-900 dark:hover:text-gray-100">
-                Products
+              <Link
+                href="/explore"
+                className="hover:text-foreground transition-colors"
+              >
+                Explore
               </Link>
             </li>
             <li>/</li>
-            <li className="text-gray-900 dark:text-gray-100">{product.name}</li>
+            <li className="text-foreground">{product.name}</li>
           </ol>
         </nav>
 
         {/* Main Product Section - 2 Column Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
           {/* Left Column - Images */}
           <div>
             <ProductImageGallery
               images={product.images}
               productName={product.name}
+              tags={product.tags || []}
             />
           </div>
 
           {/* Right Column - Top Info & Actions */}
-          <div className="space-y-6">
-            <ProductInfoTop 
-              product={product} 
+          <div className="space-y-4 sticky top-24 h-fit">
+            <ProductInfoTop
+              product={product}
               onSizeSelectionChange={(size, inStock) => {
                 setIsSelectedSizeInStock(inStock);
               }}
@@ -133,57 +150,63 @@ export default function ProductDetailPage() {
                 setUnavailableSizes(sizes);
               }}
             />
-            <div className="pt-6 border-t border-gray-200 dark:border-gray-700">
-              <ProductActions product={product} isSizeInStock={isSelectedSizeInStock} unavailableSizes={unavailableSizes} />
-            </div>
-            <SellerInfo seller={product.seller} />
+            <ProductActions
+              product={product}
+              isSizeInStock={isSelectedSizeInStock}
+            />
           </div>
         </div>
 
-        {/* Details Section - Below main product info */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-          {/* Left + Middle columns - Product Details */}
-          <div className="lg:col-span-2">
-            <ProductInfoDetails product={product} />
-          </div>
+        {/* Scroll Indicator */}
+        <div className="flex justify-center py-4">
+          <ChevronDown className="w-6 h-6 text-muted-foreground animate-bounce" />
+        </div>
 
-          {/* Right Column - Recommendations */}
-          <div className="lg:col-span-1">
-            <ProductRecommendations productId={product.id} />
-          </div>
+        {/* Details Section */}
+        <div className="mb-16 pt-16">
+          <ProductInfoDetails product={product} />
+        </div>
+
+        {/* Recommendations and Recently Viewed */}
+        <div className="mb-16 pt-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <RecentlyViewed currentProductId={product.id} />
+          <ProductRecommendations productId={product.id} />
+        </div>
+
+        {/* Seller Info */}
+        <div className="mb-16">
+          <SellerInfo seller={product.seller} />
         </div>
 
         {/* Q&A Section */}
-        <ProductQA productId={product.id} productName={product.name} />
+        <div className="pt-16 mb-16">
+          <ProductQA productId={product.id} productName={product.name} />
+        </div>
 
         {/* Reviews Section */}
-        <div className="mt-12 space-y-8">
-          <div className="border-t border-gray-200 dark:border-gray-700 pt-8">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">
+        <div className="pt-16 space-y-12 mb-16">
+          <div>
+            <h2 className="text-4xl font-bold uppercase tracking-tighter mb-8">
               Customer Reviews
             </h2>
             {product.reviews && product.reviews.length > 0 ? (
               <ReviewList reviews={product.reviews} />
             ) : (
-              <p className="text-gray-500 dark:text-gray-400 text-center py-8">
-                No reviews yet. Be the first to review this product!
+              <p className="text-muted-foreground font-mono text-center py-12 border border-dashed border-border">
+                NO REVIEWS YET. BE THE FIRST.
               </p>
             )}
           </div>
 
           {/* Review Form */}
           <div>
-            <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
+            <h3 className="text-2xl font-bold uppercase mb-6">
               Write a Review
             </h3>
             <ReviewForm productId={product.id} reviews={product.reviews} />
           </div>
         </div>
-
-        {/* Recently Viewed */}
-        <RecentlyViewed currentProductId={product.id} />
       </div>
     </div>
   );
 }
-
