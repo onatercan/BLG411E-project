@@ -11,7 +11,7 @@ export function SellerInfo({ seller }: SellerInfoProps) {
   // Helper to safely convert to number
   const toNumber = (value: number | string | null | undefined): number => {
     if (value === null || value === undefined) return 0;
-    return typeof value === 'number' ? value : parseFloat(String(value)) || 0;
+    return typeof value === "number" ? value : parseFloat(String(value)) || 0;
   };
 
   const renderStars = (rating: number | string) => {
@@ -42,7 +42,7 @@ export function SellerInfo({ seller }: SellerInfoProps) {
   };
 
   return (
-    <div className="p-6 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700">
+    <div className="p-6 rounded-lg border">
       <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
         Seller Information
       </h3>
@@ -60,14 +60,16 @@ export function SellerInfo({ seller }: SellerInfoProps) {
 
         <div className="flex items-center gap-2 text-sm">
           <Mail className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-          <span className="text-gray-600 dark:text-gray-400">{seller.email}</span>
+          <span className="text-gray-600 dark:text-gray-400">
+            {seller.email}
+          </span>
         </div>
 
         <div className="flex items-center gap-3">
           {(() => {
             const rating = toNumber(seller.rating);
             const totalReviews = toNumber(seller.totalReviews);
-            
+
             return rating > 0 ? (
               <>
                 {renderStars(rating)}
@@ -87,4 +89,3 @@ export function SellerInfo({ seller }: SellerInfoProps) {
     </div>
   );
 }
-

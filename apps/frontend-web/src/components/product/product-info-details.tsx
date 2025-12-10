@@ -14,58 +14,40 @@ export function ProductInfoDetails({ product }: ProductInfoDetailsProps) {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Short Description */}
-      {product.shortDescription && (
-        <div className="p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700">
-          <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
+    <div className="space-y-8">
+      {/* Description - consolidate shortDescription and description */}
+      <div className="space-y-4">
+        <h2 className="text-2xl font-bold uppercase tracking-tighter">
+          Description
+        </h2>
+        {product.shortDescription && (
+          <p className="text-muted-foreground leading-relaxed">
             {product.shortDescription}
           </p>
-        </div>
-      )}
-
-      {/* Tags */}
-      {product.tags && product.tags.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {product.tags.map((tag, index) => (
-            <span
-              key={index}
-              className="px-3 py-1 text-xs font-medium bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-full border border-gray-200 dark:border-gray-700"
-            >
-              {tag}
-            </span>
-          ))}
-        </div>
-      )}
-
-      {/* Category */}
-      {product.category && (
-        <div>
-          <span className="text-sm text-gray-500 dark:text-gray-400">
-            Category:{" "}
-          </span>
-          <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            {product.category}
-          </span>
-        </div>
-      )}
+        )}
+        {product.description && (
+          <p className="leading-relaxed whitespace-pre-line">
+            {product.description}
+          </p>
+        )}
+      </div>
 
       {/* Specifications */}
       {product.specifications && Object.keys(product.specifications).length > 0 && (
-        <div className="space-y-2">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+        <div className="space-y-4">
+          <h2 className="text-2xl font-bold uppercase tracking-tighter">
             Specifications
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {Object.entries(product.specifications).map(([key, value]) => (
               <div
                 key={key}
-                className="flex justify-between py-2 border-b border-gray-200 dark:border-gray-700"
+                className="flex justify-between py-2 border-b border-border"
               >
-                <span className="text-sm font-medium text-gray-600 dark:text-gray-400 capitalize">
+                <span className="text-sm font-medium text-muted-foreground capitalize">
                   {key}:
                 </span>
-                <span className="text-sm text-gray-900 dark:text-gray-100 text-right">
+                <span className="text-sm text-right">
                   {value}
                 </span>
               </div>
@@ -73,16 +55,6 @@ export function ProductInfoDetails({ product }: ProductInfoDetailsProps) {
           </div>
         </div>
       )}
-
-      {/* Description */}
-      <div className="space-y-2">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-          Description
-        </h2>
-        <p className="text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-line">
-          {product.description}
-        </p>
-      </div>
 
       {/* Eco Info */}
       <EcoInfo product={product} />

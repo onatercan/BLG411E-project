@@ -5,19 +5,16 @@ import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/cart-context";
 import { useWishlist } from "@/contexts/wishlist-context";
 import { useAuth } from "@/contexts/auth-context";
-import { ShoppingCart, Heart, Share2, Facebook, Twitter } from "lucide-react";
+import { ShoppingCart, Heart, Share2 } from "lucide-react";
 import { useState } from "react";
-import { usePathname } from "next/navigation";
-import { NotifyMe } from "./notify-me";
 import { LoginDialog } from "@/components/auth/login-dialog";
 
 interface ProductActionsProps {
   product: Product;
   isSizeInStock?: boolean;
-  unavailableSizes?: { size: string; stock: number }[];
 }
 
-export function ProductActions({ product, isSizeInStock = true, unavailableSizes = [] }: ProductActionsProps) {
+export function ProductActions({ product, isSizeInStock = true }: ProductActionsProps) {
   // Helper to safely convert to number
   const toNumber = (value: number | string | null | undefined): number => {
     if (value === null || value === undefined) return 0;
@@ -29,8 +26,6 @@ export function ProductActions({ product, isSizeInStock = true, unavailableSizes
   const { user } = useAuth();
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [showLoginDialog, setShowLoginDialog] = useState(false);
-  const pathname = usePathname();
-  const currentUrl = typeof window !== "undefined" ? window.location.href : "";
 
   const inWishlist = isInWishlist(product.id);
   const stock = toNumber(product.stock);
@@ -47,15 +42,6 @@ export function ProductActions({ product, isSizeInStock = true, unavailableSizes
       image: product.images[0] || "",
     });
     setTimeout(() => setIsAddingToCart(false), 500);
-  };
-
-  const handleBuyNow = () => {
-    if (stock === 0) return;
-    
-    // Add to cart and redirect to checkout (for now, just add to cart)
-    // In a full implementation, this would redirect to checkout page
-    handleAddToCart();
-    // Navigate to cart/checkout would go here
   };
 
   const handleWishlistToggle = () => {
@@ -82,55 +68,45 @@ export function ProductActions({ product, isSizeInStock = true, unavailableSizes
     }
   };
 
-  const handleShare = (platform: "facebook" | "twitter" | "copy") => {
-    const shareText = `Check out ${product.name} on BrandBazaar!`;
-    const shareUrl = currentUrl || `https://example.com${pathname}`;
-
-    switch (platform) {
-      case "facebook":
-        window.open(
-          `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
-          "_blank"
-        );
-        break;
-      case "twitter":
-        window.open(
-          `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`,
-          "_blank"
-        );
-        break;
-      case "copy":
-        navigator.clipboard.writeText(shareUrl);
-        // You could show a toast notification here
-        break;
-    }
+  const handleShare = () => {
+    const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+    navigator.clipboard.writeText(shareUrl);
   };
 
   // Hide Add to Cart and Buy Now if size is not in stock
   if (!isSizeInStock && stock > 0) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-3">
         {/* Only show wishlist button if size is out of stock */}
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row gap-2">
           <Button
             onClick={handleWishlistToggle}
             variant="outline"
-            className={`flex items-center justify-center gap-2 ${
+            className={`flex items-center justify-center gap-2 rounded-none h-12 uppercase tracking-widest w-full ${
               inWishlist
-                ? "border-red-500 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                ? "bg-secondary text-foreground"
                 : ""
             }`}
             size="lg"
             aria-label={inWishlist ? "Remove from wishlist" : "Add to wishlist"}
           >
             <Heart
-              className={`w-5 h-5 ${inWishlist ? "fill-current" : ""}`}
+              className={`w-4 h-4 ${inWishlist ? "fill-current" : ""}`}
             />
             <span className="hidden sm:inline">
-              {inWishlist ? "In Wishlist" : "Add to Wishlist"}
+              {inWishlist ? "SAVED" : "SAVE FOR LATER"}
             </span>
           </Button>
         </div>
+        <Button
+          onClick={handleShare}
+          variant="ghost"
+          className="w-full rounded-none text-xs font-mono uppercase tracking-widest h-10"
+          aria-label="Copy link"
+        >
+          <Share2 className="w-3 h-3 mr-2" />
+          Copy Link
+        </Button>
         {/* Login Dialog */}
         <LoginDialog open={showLoginDialog} onOpenChange={setShowLoginDialog} />
       </div>
@@ -138,96 +114,50 @@ export function ProductActions({ product, isSizeInStock = true, unavailableSizes
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* Main action buttons */}
-      <div className="flex flex-col sm:flex-row gap-3">
+      <div className="flex gap-2">
         <Button
           onClick={handleAddToCart}
           disabled={stock === 0 || isAddingToCart}
-          className="flex-1 bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex-1 rounded-none h-12 uppercase tracking-widest text-base disabled:opacity-50"
           size="lg"
         >
-          <ShoppingCart className="w-5 h-5 mr-2" />
+          <ShoppingCart className="w-4 h-4 mr-2" />
           {isAddingToCart
-            ? "Adding..."
+            ? "ADDING..."
             : stock === 0
-            ? "Out of Stock"
-            : "Add to Cart"}
-        </Button>
-
-        <Button
-          onClick={handleBuyNow}
-          disabled={stock === 0}
-          className="flex-1 bg-orange-600 hover:bg-orange-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
-          size="lg"
-        >
-          Buy Now
+            ? "SOLD OUT"
+            : "ADD TO CART"}
         </Button>
 
         <Button
           onClick={handleWishlistToggle}
           variant="outline"
-          className={`flex items-center justify-center gap-2 ${
-            inWishlist
-              ? "border-red-500 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
-              : ""
+          className={`flex-shrink-0 w-12 h-12 rounded-none items-center justify-center ${
+            inWishlist ? "bg-secondary" : ""
           }`}
-          size="lg"
           aria-label={inWishlist ? "Remove from wishlist" : "Add to wishlist"}
         >
           <Heart
-            className={`w-5 h-5 ${inWishlist ? "fill-current" : ""}`}
+            className={`w-5 h-5 ${inWishlist ? "fill-foreground" : ""}`}
           />
-          <span className="hidden sm:inline">
-            {inWishlist ? "In Wishlist" : "Add to Wishlist"}
-          </span>
         </Button>
       </div>
 
-      {/* Notify Me */}
-      <NotifyMe 
-        productId={product.id} 
-        productName={product.name}
-        isOutOfStock={stock === 0}
-        hasSalePrice={!!product.salePrice}
-        unavailableSizes={unavailableSizes}
-      />
-
-      {/* Social share buttons */}
-      <div className="flex items-center gap-2 pt-2 border-t border-gray-200 dark:border-gray-700">
-        <span className="text-sm text-gray-600 dark:text-gray-400 mr-2">Share:</span>
-        <Button
-          onClick={() => handleShare("facebook")}
-          variant="ghost"
-          size="sm"
-          className="p-2"
-          aria-label="Share on Facebook"
-        >
-          <Facebook className="w-5 h-5 text-blue-600" />
-        </Button>
-        <Button
-          onClick={() => handleShare("twitter")}
-          variant="ghost"
-          size="sm"
-          className="p-2"
-          aria-label="Share on Twitter"
-        >
-          <Twitter className="w-5 h-5 text-blue-400" />
-        </Button>
-        <Button
-          onClick={() => handleShare("copy")}
-          variant="ghost"
-          size="sm"
-          className="p-2"
-          aria-label="Copy link"
-        >
-          <Share2 className="w-5 h-5 text-gray-600 dark:text-gray-400" />
-        </Button>
-      </div>
+      {/* Share button */}
+      <Button
+        onClick={handleShare}
+        variant="ghost"
+        className="w-full rounded-none text-xs font-mono uppercase tracking-widest h-10"
+        aria-label="Copy link"
+      >
+        <Share2 className="w-3 h-3 mr-2" />
+        Copy Link
+      </Button>
       
       {/* Login Dialog */}
       <LoginDialog open={showLoginDialog} onOpenChange={setShowLoginDialog} />
     </div>
   );
 }
-

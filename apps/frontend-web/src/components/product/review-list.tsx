@@ -57,8 +57,8 @@ export function ReviewList({ reviews }: ReviewListProps) {
         key={i}
         className={`w-4 h-4 ${
           i < numRating
-            ? "fill-yellow-400 text-yellow-400"
-            : "fill-gray-200 text-gray-200 dark:fill-gray-700 dark:text-gray-700"
+            ? "fill-foreground text-foreground"
+            : "fill-muted text-muted-foreground/30"
         }`}
       />
     ));
@@ -75,24 +75,24 @@ export function ReviewList({ reviews }: ReviewListProps) {
 
   if (reviews.length === 0) {
     return (
-      <div className="text-center py-12 text-gray-500 dark:text-gray-400">
+      <div className="text-center py-12 text-muted-foreground font-mono uppercase tracking-wider border border-dashed border-border">
         <p>No reviews yet. Be the first to review this product!</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Rating Filter */}
-      <div className="flex flex-wrap items-center gap-2 pb-4 border-b border-gray-200 dark:border-gray-700">
-        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+      <div className="flex flex-wrap items-center gap-2 pb-4 border-b border-border">
+        <span className="text-xs font-bold uppercase tracking-widest mr-2">
           Filter by rating:
         </span>
         <Button
           onClick={() => setFilterRating(null)}
           variant={filterRating === null ? "default" : "outline"}
           size="sm"
-          className="text-xs"
+          className="rounded-none text-xs uppercase tracking-wider h-8"
         >
           All ({reviews.length})
         </Button>
@@ -105,7 +105,7 @@ export function ReviewList({ reviews }: ReviewListProps) {
             }}
             variant={filterRating === rating ? "default" : "outline"}
             size="sm"
-            className="text-xs"
+            className="rounded-none text-xs uppercase tracking-wider h-8"
           >
             {rating} Star{rating > 1 ? "s" : ""} ({ratingCounts[rating as keyof typeof ratingCounts]})
           </Button>
@@ -114,12 +114,12 @@ export function ReviewList({ reviews }: ReviewListProps) {
 
       {/* Filtered Results Message */}
       {filterRating && filteredReviews.length === 0 && (
-        <div className="text-center py-8 text-gray-500 dark:text-gray-400">
-          <p>No {filterRating}-star reviews found.</p>
+        <div className="text-center py-12 border border-dashed border-border">
+          <p className="font-mono text-muted-foreground mb-4">No {filterRating}-star reviews found.</p>
           <Button
             onClick={() => setFilterRating(null)}
             variant="link"
-            className="mt-2"
+            className="uppercase tracking-widest"
           >
             Show all reviews
           </Button>
@@ -128,54 +128,47 @@ export function ReviewList({ reviews }: ReviewListProps) {
 
       {/* Review List */}
       {displayedReviews.length === 0 && filteredReviews.length > 0 ? null : (
-        <>
+        <div className="space-y-4">
           {displayedReviews.map((review) => (
-        <div
-          key={review.id}
-          className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg"
-        >
-          <div className="flex items-start justify-between mb-2">
-            <div>
-              <div className="font-medium text-gray-900 dark:text-gray-100">
-                {blurEmail(review.user.email)}
+            <div
+              key={review.id}
+              className="p-6 border border-border bg-background"
+            >
+              <div className="flex items-start justify-between mb-4">
+                <div>
+                  <div className="font-bold uppercase tracking-wide">
+                    {blurEmail(review.user.email)}
+                  </div>
+                  <div className="flex items-center gap-3 mt-2">
+                    <div className="flex">{renderStars(review.rating)}</div>
+                    <span className="text-xs font-mono text-muted-foreground uppercase">
+                      {formatDate(review.createdAt)}
+                    </span>
+                  </div>
+                </div>
               </div>
-              <div className="flex items-center gap-2 mt-1">
-                {renderStars(review.rating)}
-                <span className="text-sm text-gray-600 dark:text-gray-400">
-                  {formatDate(review.createdAt)}
-                </span>
-              </div>
+              {review.comment && (
+                <p className="text-sm leading-relaxed">
+                  {review.comment}
+                </p>
+              )}
             </div>
-          </div>
-          {review.comment && (
-            <p className="mt-3 text-gray-700 dark:text-gray-300">
-              {review.comment}
-            </p>
-          )}
+          ))}
         </div>
-      ))}
-      </>)}
+      )}
 
       {/* Load More Button */}
       {hasMore && (
-        <div className="flex justify-center pt-4">
+        <div className="flex justify-center pt-8">
           <Button
             onClick={handleLoadMore}
             variant="outline"
-            className="w-full sm:w-auto"
+            className="rounded-none uppercase tracking-widest w-full sm:w-auto px-8 h-12"
           >
             Load More Reviews ({filteredReviews.length - displayCount} remaining)
           </Button>
         </div>
       )}
-
-      {/* Show message when all reviews are loaded */}
-      {!hasMore && displayedReviews.length > 0 && (
-        <p className="text-center text-sm text-gray-500 dark:text-gray-400 py-4">
-          Showing all {filteredReviews.length} review{filteredReviews.length !== 1 ? "s" : ""}
-        </p>
-      )}
     </div>
   );
 }
-

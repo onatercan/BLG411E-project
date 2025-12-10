@@ -32,27 +32,29 @@ export function ReviewForm({ productId, reviews = [] }: ReviewFormProps) {
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [hasAlreadyReviewed, setHasAlreadyReviewed] = useState(false);
 
-  const [errors, setErrors] = useState<{ rating?: string; comment?: string }>({});
-  
+  const [errors, setErrors] = useState<{ rating?: string; comment?: string }>(
+    {}
+  );
+
   // Check if user has already reviewed this product
   useEffect(() => {
     if (user && reviews.length > 0) {
-      const userReviewed = reviews.some(review => review.user.id === user.id);
+      const userReviewed = reviews.some((review) => review.user.id === user.id);
       setHasAlreadyReviewed(userReviewed);
     }
   }, [user, reviews]);
 
   const validateForm = () => {
     const newErrors: { rating?: string; comment?: string } = {};
-    
+
     if (rating < 1 || rating > 5) {
       newErrors.rating = "Please select a rating between 1 and 5 stars";
     }
-    
+
     if (comment && comment.length > 5000) {
       newErrors.comment = "Comment must be less than 5000 characters";
     }
-    
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -60,7 +62,7 @@ export function ReviewForm({ productId, reviews = [] }: ReviewFormProps) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
-    
+
     if (!validateForm()) {
       return;
     }
@@ -71,7 +73,7 @@ export function ReviewForm({ productId, reviews = [] }: ReviewFormProps) {
 
   const handleConfirmSubmit = () => {
     if (!user) return;
-    
+
     createReview(
       { rating, comment: comment.trim() || null },
       {
@@ -107,9 +109,9 @@ export function ReviewForm({ productId, reviews = [] }: ReviewFormProps) {
 
   if (hasAlreadyReviewed) {
     return (
-      <div className="p-6 border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/20 rounded-lg text-center">
-        <p className="text-green-700 dark:text-green-400 font-medium">
-          ✓ You have already reviewed this product
+      <div className="p-6 border border-success rounded-lg text-center">
+        <p className="text-success font-medium">
+          You have already reviewed this product
         </p>
         <p className="text-sm text-green-600 dark:text-green-500 mt-2">
           You can submit reviews for other products.
@@ -120,65 +122,76 @@ export function ReviewForm({ productId, reviews = [] }: ReviewFormProps) {
 
   return (
     <>
-      <form onSubmit={handleSubmit} className="space-y-4 p-6 border border-gray-200 dark:border-gray-700 rounded-lg">
-      <div>
-        <Label htmlFor="rating">Rating *</Label>
-        <div className="flex items-center gap-1 mt-2">
-          {[1, 2, 3, 4, 5].map((star) => (
-            <button
-              key={star}
-              type="button"
-              onClick={() => {
-                setRating(star);
-                setErrors({ ...errors, rating: undefined });
-              }}
-              onMouseEnter={() => setHoveredRating(star)}
-              onMouseLeave={() => setHoveredRating(0)}
-              className="focus:outline-none"
-              aria-label={`Rate ${star} star${star > 1 ? "s" : ""}`}
-            >
-              <Star
-                className={`w-6 h-6 transition-colors ${
-                  star <= (hoveredRating || rating)
-                    ? "fill-yellow-400 text-yellow-400"
-                    : "fill-gray-200 text-gray-200 dark:fill-gray-700 dark:text-gray-700"
-                }`}
-              />
-            </button>
-          ))}
-        </div>
-        {errors.rating && (
-          <p className="text-sm text-red-600 dark:text-red-400 mt-1">{errors.rating}</p>
-        )}
-      </div>
-
-      <div>
-        <Label htmlFor="comment">Comment (optional)</Label>
-        <textarea
-          id="comment"
-          value={comment}
-          onChange={(e) => {
-            setComment(e.target.value);
-            setErrors({ ...errors, comment: undefined });
-          }}
-          placeholder="Share your thoughts about this product..."
-          className={`min-h-[100px] w-full mt-2 px-3 py-2 border rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 ${
-            errors.comment
-              ? "border-red-500 focus:ring-red-500"
-              : "border-gray-300 dark:border-gray-600 focus:ring-blue-500"
-          }`}
-          rows={4}
-          maxLength={5000}
-        />
-        <div className="flex justify-between mt-1">
-          {errors.comment && (
-            <p className="text-sm text-red-600 dark:text-red-400">{errors.comment}</p>
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-4 p-6 border border-gray-200 dark:border-gray-700 rounded-lg"
+      >
+        <div>
+          <Label htmlFor="rating">Rating *</Label>
+          <div className="flex items-center gap-1 mt-2">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <button
+                key={star}
+                type="button"
+                onClick={() => {
+                  setRating(star);
+                  setErrors({ ...errors, rating: undefined });
+                }}
+                onMouseEnter={() => setHoveredRating(star)}
+                onMouseLeave={() => setHoveredRating(0)}
+                className="focus:outline-none"
+                aria-label={`Rate ${star} star${star > 1 ? "s" : ""}`}
+              >
+                <Star
+                  className={`w-6 h-6 transition-colors ${
+                    star <= (hoveredRating || rating)
+                      ? "fill-yellow-400 text-yellow-400"
+                      : "fill-gray-200 text-gray-200 dark:fill-gray-700 dark:text-gray-700"
+                  }`}
+                />
+              </button>
+            ))}
+          </div>
+          {errors.rating && (
+            <p className="text-sm text-red-600 dark:text-red-400 mt-1">
+              {errors.rating}
+            </p>
           )}
-          <p className={`text-xs ml-auto ${comment.length > 4800 ? "text-orange-600" : "text-gray-500"}`}>
-            {comment.length}/5000 characters
-          </p>
         </div>
-      </div>
+
+        <div>
+          <Label htmlFor="comment">Comment (optional)</Label>
+          <textarea
+            id="comment"
+            value={comment}
+            onChange={(e) => {
+              setComment(e.target.value);
+              setErrors({ ...errors, comment: undefined });
+            }}
+            placeholder="Share your thoughts about this product..."
+            className={`min-h-[100px] w-full mt-2 px-3 py-2 border rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 ${
+              errors.comment
+                ? "border-red-500 focus:ring-red-500"
+                : "border-gray-300 dark:border-gray-600 focus:ring-blue-500"
+            }`}
+            rows={4}
+            maxLength={5000}
+          />
+          <div className="flex justify-between mt-1">
+            {errors.comment && (
+              <p className="text-sm text-red-600 dark:text-red-400">
+                {errors.comment}
+              </p>
+            )}
+            <p
+              className={`text-xs ml-auto ${
+                comment.length > 4800 ? "text-orange-600" : "text-gray-500"
+              }`}
+            >
+              {comment.length}/5000 characters
+            </p>
+          </div>
+        </div>
 
         <Button
           type="submit"
@@ -195,7 +208,8 @@ export function ReviewForm({ productId, reviews = [] }: ReviewFormProps) {
           <DialogHeader>
             <DialogTitle>Confirm Review Submission</DialogTitle>
             <DialogDescription>
-              Are you sure you want to submit this review? This action cannot be undone.
+              Are you sure you want to submit this review? This action cannot be
+              undone.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
@@ -244,4 +258,3 @@ export function ReviewForm({ productId, reviews = [] }: ReviewFormProps) {
     </>
   );
 }
-

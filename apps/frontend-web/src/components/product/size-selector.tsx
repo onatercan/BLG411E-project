@@ -123,11 +123,14 @@ export function SizeSelector({ sizes, onSizeChange, onStockChange, onAllSizesCha
   }
 
   return (
-    <div className="space-y-2">
-      <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-        Select Size
-      </h3>
-      <div className="flex flex-wrap gap-2">
+    <div className="space-y-3">
+      <div className="flex justify-between items-baseline">
+         <h3 className="text-sm font-bold uppercase tracking-widest">
+           Select Size (US)
+         </h3>
+         <SizeGuide />
+      </div>
+      <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
         {availableSizes.map((size) => {
           const isAvailable = sizeAvailability[size] ?? true;
           return (
@@ -135,12 +138,12 @@ export function SizeSelector({ sizes, onSizeChange, onStockChange, onAllSizesCha
               key={size}
               onClick={() => handleSizeClick(size)}
               disabled={!isAvailable}
-              className={`px-4 py-2 border rounded-lg font-medium transition-all ${
+              className={`h-12 w-full border text-sm font-medium transition-all ${
                 !isAvailable
-                  ? "border-gray-300 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-600 cursor-not-allowed line-through"
+                  ? "border-border bg-secondary/20 text-muted-foreground cursor-not-allowed diagonal-strike"
                   : selectedSize === size
-                  ? "border-blue-600 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400"
-                  : "border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-900/10"
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border bg-background text-foreground hover:border-foreground"
               }`}
             >
               {size}
@@ -149,13 +152,10 @@ export function SizeSelector({ sizes, onSizeChange, onStockChange, onAllSizesCha
         })}
       </div>
       {sizes && (
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          Size range: {sizes}
+        <p className="text-xs font-mono text-muted-foreground">
+          Range: {sizes}
         </p>
       )}
-      {/* Size Guide Link */}
-      <SizeGuide />
     </div>
   );
 }
-

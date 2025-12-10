@@ -10,7 +10,9 @@ interface ProductRecommendationsProps {
   productId: string;
 }
 
-export function ProductRecommendations({ productId }: ProductRecommendationsProps) {
+export function ProductRecommendations({
+  productId,
+}: ProductRecommendationsProps) {
   const [recommendations, setRecommendations] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -18,9 +20,33 @@ export function ProductRecommendations({ productId }: ProductRecommendationsProp
     async function fetchRecommendations() {
       try {
         const response = await api.products.getRecommendations(productId, 4);
-        setRecommendations(response.products);
+        if (response.products.length > 0) {
+          setRecommendations(response.products);
+        } else {
+          const allProductsResponse = await api.products.getAll({
+            limit: 20,
+            inStock: true,
+          });
+          const filteredProducts = allProductsResponse.products
+            .filter((product) => product.id !== productId)
+            .slice(0, 4);
+          setRecommendations(filteredProducts);
+        }
       } catch (error) {
         console.error("Failed to load recommendations:", error);
+        try {
+          const allProductsResponse = await api.products.getAll({
+            limit: 20,
+            inStock: true,
+          });
+          const filteredProducts = allProductsResponse.products
+            .filter((product) => product.id !== productId)
+            .slice(0, 4);
+          setRecommendations(filteredProducts);
+        } catch (fallbackError) {
+          console.error("Failed to load fallback products:", fallbackError);
+          setRecommendations([]);
+        }
       } finally {
         setIsLoading(false);
       }
@@ -28,70 +54,49 @@ export function ProductRecommendations({ productId }: ProductRecommendationsProp
     fetchRecommendations();
   }, [productId]);
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
-      </div>
-    );
-  }
-
-  if (recommendations.length === 0) {
-    return null;
-  }
-
   return (
-    <div>
-      <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-4">
+    <div className="flex-1 border border-border rounded-lg p-4">
+      <h3 className="text-lg font-bold uppercase tracking-tighter mb-4">
         You May Also Like
       </h3>
-      <div className="space-y-4">
-        {recommendations.map((product) => (
-          <Link
-            key={product.id}
-            href={`/products/${product.id}`}
-            className="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-lg transition-shadow"
-          >
-            <div className="flex gap-3 p-3">
-              <div className="relative w-20 h-20 bg-gray-100 dark:bg-gray-700 overflow-hidden rounded-md flex-shrink-0">
+      {isLoading ? (
+        <div className="flex items-center justify-center py-8">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-foreground" />
+        </div>
+      ) : recommendations.length === 0 ? (
+        <p className="text-muted-foreground text-center py-8">
+          No recommendations available
+        </p>
+      ) : (
+        <div className="flex gap-4 overflow-x-auto pb-4">
+          {recommendations.map((product) => (
+            <Link
+              key={product.id}
+              href={`/explore/${product.id}`}
+              className="flex-shrink-0 w-40 hover:opacity-80 transition-opacity"
+            >
+              <div className="relative aspect-square w-full overflow-hidden mb-2">
                 <Image
                   src={product.images[0] || "/placeholder-product.jpg"}
                   alt={product.name}
                   fill
-                  className="object-cover p-1"
-                  sizes="80px"
+                  className="object-cover"
+                  sizes="160px"
                 />
               </div>
-              <div className="flex-1 min-w-0">
-                <h4 className="font-medium text-sm text-gray-900 dark:text-gray-100 line-clamp-2 mb-1">
-                  {product.name}
-                </h4>
-                <div className="flex items-center gap-1 mb-1">
-                  <span className="text-xs text-yellow-600 dark:text-yellow-400">
-                    {(typeof product.averageRating === 'number' ? product.averageRating : parseFloat(String(product.averageRating))).toFixed(1)}
-                  </span>
-                  <span className="text-xs">⭐</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold text-gray-900 dark:text-gray-100">
-                    ${typeof product.price === 'number' ? product.price.toFixed(2) : parseFloat(String(product.price)).toFixed(2)}
-                  </span>
-                  {(typeof product.stock === 'number' ? product.stock : parseFloat(String(product.stock)) || 0) > 0 ? (
-                    <span className="text-xs text-green-600 dark:text-green-400">
-                      In Stock
-                    </span>
-                  ) : (
-                    <span className="text-xs text-red-600 dark:text-red-400">
-                      Out of Stock
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-          </Link>
-        ))}
-      </div>
+              <h4 className="font-medium text-xs line-clamp-2 mb-1">
+                {product.name}
+              </h4>
+              <p className="text-sm font-bold">
+                $
+                {typeof product.price === "number"
+                  ? product.price.toFixed(2)
+                  : parseFloat(String(product.price)).toFixed(2)}
+              </p>
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
-

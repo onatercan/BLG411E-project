@@ -45,7 +45,7 @@ export function SizeGuide() {
       <DialogTrigger asChild>
         <button
           type="button"
-          className="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-1 flex items-center gap-1"
+          className="text-sm text-info font-mono hover:underline mt-1 flex items-center gap-1"
         >
           <Ruler className="w-3 h-3" />
           Need help with sizing? View Size Guide
@@ -57,31 +57,10 @@ export function SizeGuide() {
             <Footprints className="w-6 h-6 text-blue-600" />
             Sizing Guide
           </DialogTitle>
-          <DialogDescription className="text-base pt-2">
-            Find your perfect fit with our comprehensive size guide
-          </DialogDescription>
+          <DialogDescription className="text-base pt-2"></DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6 py-4">
-          {/* How to Measure Section */}
-          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-            <h3 className="text-lg font-semibold text-blue-900 dark:text-blue-100 mb-3 flex items-center gap-2">
-              <Info className="w-5 h-5" />
-              How to Measure Your Foot
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {tips.map((tip, index) => (
-                <div
-                  key={index}
-                  className="flex items-start gap-2 text-sm text-blue-800 dark:text-blue-200"
-                >
-                  <CheckCircle className="w-4 h-4 mt-0.5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
-                  <span>{tip}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
           {/* Size Conversion Chart */}
           <div>
             <h3 className="text-lg font-semibold mb-3 text-gray-900 dark:text-gray-100">
@@ -138,53 +117,26 @@ export function SizeGuide() {
             </div>
           </div>
 
-          {/* Fit Tips */}
-          <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
-            <h3 className="text-lg font-semibold text-green-900 dark:text-green-100 mb-2 flex items-center gap-2">
-              <CheckCircle className="w-5 h-5" />
-              Fit Tips
+          {/* How to Measure Section */}
+          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+            <h3 className="text-lg font-semibold text-blue-900 dark:text-blue-100 mb-3 flex items-center gap-2">
+              <Info className="w-5 h-5" />
+              How to Measure Your Foot
             </h3>
-            <ul className="space-y-2 text-sm text-green-800 dark:text-green-200">
-              <li className="flex items-start gap-2">
-                <span className="font-semibold">•</span>
-                <span>
-                  <strong>Narrow feet:</strong> Consider going down half a size
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="font-semibold">•</span>
-                <span>
-                  <strong>Wide feet:</strong> Consider going up half a size or choosing wide-width options
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="font-semibold">•</span>
-                <span>
-                  <strong>Between sizes:</strong> We recommend choosing the larger size for comfort
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="font-semibold">•</span>
-                <span>
-                  <strong>Not sure?</strong> Try on in-store or exchange within 14 days if size doesn't fit
-                </span>
-              </li>
-            </ul>
-          </div>
-
-          {/* Return Policy */}
-          <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4">
-            <h3 className="text-lg font-semibold text-amber-900 dark:text-amber-100 mb-2">
-              Free 14-Day Returns
-            </h3>
-            <p className="text-sm text-amber-800 dark:text-amber-200">
-              Not happy with the fit? No problem! We offer free returns within 14 days of purchase. 
-              The product must be in its original condition with all tags attached. Get a full refund or exchange.
-            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {tips.map((tip, index) => (
+                <div
+                  key={index}
+                  className="flex items-start gap-2 text-sm text-blue-800 dark:text-blue-200"
+                >
+                  <CheckCircle className="w-4 h-4 mt-0.5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
+                  <span>{tip}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </DialogContent>
     </Dialog>
   );
 }
-
