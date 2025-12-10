@@ -18,7 +18,7 @@ export enum UserStatus {
   INACTIVE = 'inactive',
 }
 
-@Entity()
+@Entity('user')
 export class User {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -42,6 +42,16 @@ export class User {
 
   @Column({ type: 'enum', enum: UserStatus, default: UserStatus.ACTIVE })
   status: UserStatus;
+
+  @Column({ type: 'int', default: 0 })
+  xp: number;
+
+  @Column({
+    type: 'enum',
+    enum: ['Hobbyist', 'Enthusiast', 'Sneakerhead'],
+    default: 'Hobbyist',
+  })
+  level: 'Hobbyist' | 'Enthusiast' | 'Sneakerhead';
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;

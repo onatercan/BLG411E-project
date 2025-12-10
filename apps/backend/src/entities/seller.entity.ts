@@ -37,4 +37,3 @@ export class Seller {
   @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;
 }
-

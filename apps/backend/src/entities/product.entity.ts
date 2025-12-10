@@ -9,6 +9,7 @@ import {
 } from 'typeorm';
 import { Seller } from './seller.entity';
 import { Review } from './review.entity';
+import { ProductVariant } from './product-variant.entity';
 
 @Entity()
 export class Product {
@@ -65,6 +66,9 @@ export class Product {
 
   @OneToMany(() => Review, (review) => review.product)
   reviews: Review[];
+
+  @OneToMany(() => ProductVariant, (variant) => variant.product, { cascade: true })
+  variants: ProductVariant[];
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;

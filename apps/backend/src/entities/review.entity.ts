@@ -40,4 +40,3 @@ export class Review {
   @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;
 }
-
