@@ -5,8 +5,10 @@ import { Product } from '../entities/product.entity';
 import { Review } from '../entities/review.entity';
 import { Seller } from '../entities/seller.entity';
 import { User } from '../entities/user.entity';
+import { ProductVariant } from '../entities/product-variant.entity';
 import {
   CreateProductDto,
+  UpdateProductDto,
   CreateReviewDto,
   CreateSellerDto,
 } from './products.dto';
@@ -16,6 +18,8 @@ export class ProductsService {
   constructor(
     @InjectRepository(Product)
     private productRepository: Repository<Product>,
+    @InjectRepository(ProductVariant)
+    private productVariantRepository: Repository<ProductVariant>,
     @InjectRepository(Review)
     private reviewRepository: Repository<Review>,
     @InjectRepository(Seller)
@@ -27,51 +31,66 @@ export class ProductsService {
 
   async findAll(
     category?: string,
-    limit: number = 20,
+    limit: number = 50,
     offset: number = 0,
-  ): Promise<Product[]> {
+    search?: string,
+    inStock?: boolean,
+    sortBy?: string,
+    sortOrder: 'ASC' | 'DESC' = 'DESC',
+  ): Promise<{ products: Product[]; total: number }> {
     const query = this.productRepository
       .createQueryBuilder('product')
-      .leftJoinAndSelect('product.seller', 'seller')
-      .orderBy('product.createdAt', 'DESC')
-      .take(limit)
-      .skip(offset);
+      .leftJoinAndSelect('product.seller', 'seller');
 
-    if (category) {
-      query.where('product.category = :category', { category });
+    if (search) {
+      query.where(
+        '(product.name ILIKE :search OR product.description ILIKE :search OR product.shortDescription ILIKE :search)',
+        { search: `%${search}%` }
+      );
     }
 
-    const products = await query.getMany();
-    
-    // Convert simple-array string to array
-    return products.map(product => {
-      if (product) {
-        const p = product as any;
-        if (typeof p.images === 'string') {
-          p.images = p.images ? p.images.split(',') : [];
-        }
-        if (typeof p.tags === 'string') {
-          p.tags = p.tags ? p.tags.split(',') : [];
-        }
+    if (category) {
+      if (search) {
+        query.andWhere('product.category = :category', { category });
+      } else {
+        query.where('product.category = :category', { category });
       }
-      return product;
-    });
+    }
+
+    if (inStock !== undefined) {
+      const condition = search || category ? 'andWhere' : 'where';
+      if (inStock) {
+        query[condition]('product.stock > 0');
+      } else {
+        query[condition]('product.stock = 0');
+      }
+    }
+
+    const validSortFields = ['name', 'price', 'createdAt', 'averageRating', 'totalReviews'];
+    const sortField = validSortFields.includes(sortBy || '') ? sortBy : 'createdAt';
+    const order = sortOrder === 'ASC' ? 'ASC' : 'DESC';
+    
+    query.orderBy(`product.${sortField}`, order);
+
+    const [products, total] = await query
+      .take(limit)
+      .skip(offset)
+      .getManyAndCount();
+    
+    return {
+      products: this.mapProducts(products),
+      total,
+    };
   }
 
   async findOne(id: string): Promise<Product | null> {
     const product = await this.productRepository.findOne({
       where: { id },
-      relations: ['seller'],
+      relations: ['seller', 'variants'],
     });
     
     if (product) {
-      const p = product as any;
-      if (typeof p.images === 'string') {
-        p.images = p.images ? p.images.split(',') : [];
-      }
-      if (typeof p.tags === 'string') {
-        p.tags = p.tags ? p.tags.split(',') : [];
-      }
+      return this.mapProduct(product);
     }
     
     return product;
@@ -80,7 +99,7 @@ export class ProductsService {
   async findOneWithReviews(id: string) {
     const product = await this.productRepository.findOne({
       where: { id },
-      relations: ['seller', 'reviews', 'reviews.user'],
+      relations: ['seller', 'reviews', 'reviews.user', 'variants'],
       order: {
         reviews: {
           createdAt: 'DESC',
@@ -89,33 +108,94 @@ export class ProductsService {
     });
 
     if (product) {
-      const p = product as any;
-      if (typeof p.images === 'string') {
-        p.images = p.images ? p.images.split(',') : [];
-      }
-      if (typeof p.tags === 'string') {
-        p.tags = p.tags ? p.tags.split(',') : [];
-      }
+      return this.mapProduct(product);
     }
 
     return product;
   }
 
   async create(createProductDto: CreateProductDto): Promise<Product> {
-    const seller = await this.sellerRepository.findOne({
-      where: { id: createProductDto.sellerId },
-    });
-
-    if (!seller) {
-      throw new NotFoundException('Seller not found');
-    }
+    const { variants, ...productData } = createProductDto;
 
     const product = this.productRepository.create({
-      ...createProductDto,
-      images: createProductDto.images || [],
+      ...productData,
+      images: productData.images || [],
     });
     
-    return this.productRepository.save(product);
+    const savedProduct = await this.productRepository.save(product);
+
+    if (variants && variants.length > 0) {
+      const productVariants = variants.map(variant => 
+        this.productVariantRepository.create({
+          ...variant,
+          productId: savedProduct.id,
+        })
+      );
+      await this.productVariantRepository.save(productVariants);
+      savedProduct.variants = productVariants;
+    }
+
+    return savedProduct;
+  }
+
+  async update(id: string, updateProductDto: UpdateProductDto): Promise<Product> {
+    const { variants, ...productData } = updateProductDto;
+    const product = await this.findOne(id);
+
+    if (!product) {
+      throw new NotFoundException('Product not found');
+    }
+
+    // Update product fields
+    Object.assign(product, productData);
+    const savedProduct = await this.productRepository.save(product);
+
+    // Update variants if provided
+    if (variants) {
+      // For simplicity: delete existing and recreate, or match by ID?
+      // Matching by ID is better if IDs are provided.
+      // If variant has ID, update it. If not, create it.
+      // Also consider deletions?
+      // For now, let's iterate and upsert.
+      
+      // This logic can be complex. A simple strategy:
+      // 1. If variant has ID, update.
+      // 2. If no ID, create.
+      // 3. (Optional) Delete variants not in the list? Maybe too aggressive for partial update.
+      // Let's assume replacement of variants list if provided, or add/update.
+      // The Requirement says "Add variants... Update stock...". 
+      // Let's implement upsert.
+
+      for (const variantDto of variants) {
+        if (variantDto.id) {
+            await this.productVariantRepository.update({ id: variantDto.id }, variantDto);
+        } else {
+            await this.productVariantRepository.save(
+                this.productVariantRepository.create({
+                    ...variantDto,
+                    productId: savedProduct.id
+                })
+            );
+        }
+      }
+      
+      // Refresh variants
+      savedProduct.variants = await this.productVariantRepository.find({ where: { productId: savedProduct.id } });
+    }
+
+    return savedProduct;
+  }
+
+  async delete(id: string): Promise<void> {
+    const product = await this.findOne(id);
+    if (!product) {
+      throw new NotFoundException('Product not found');
+    }
+    // Soft delete is implemented via @DeleteDateColumn in entity, so softRemove or softDelete
+    // But TypeORM repository.delete() is hard delete unless softDelete() is used.
+    // Product entity has @DeleteDateColumn? Let's check.
+    // Yes, deletedAt.
+    await this.productRepository.softDelete(id);
   }
 
   async createSeller(createSellerDto: CreateSellerDto): Promise<Seller> {
@@ -144,7 +224,6 @@ export class ProductsService {
       throw new NotFoundException('User not found');
     }
 
-    // Check if user already reviewed this product
     const existingReview = await this.reviewRepository.findOne({
       where: { productId, userId },
     });
@@ -153,7 +232,6 @@ export class ProductsService {
       throw new Error('User has already reviewed this product');
     }
 
-    // Use transaction to update review and product statistics
     return this.dataSource.transaction(async (manager) => {
       const review = manager.create(Review, {
         ...createReviewDto,
@@ -163,7 +241,6 @@ export class ProductsService {
 
       const savedReview = await manager.save(review);
 
-      // Recalculate product average rating and total reviews
       const reviews = await manager.find(Review, {
         where: { productId },
       });
@@ -181,7 +258,6 @@ export class ProductsService {
         },
       );
 
-      // Update seller statistics
       const sellerReviews = await manager.find(Review, {
         where: { product: { sellerId: product.sellerId } },
         relations: ['product'],
@@ -214,7 +290,6 @@ export class ProductsService {
   }
 
   async getRecommendedProducts(productId: string, limit: number = 4): Promise<Product[]> {
-    // First, get the current product to find its category
     const currentProduct = await this.productRepository.findOne({
       where: { id: productId },
     });
@@ -223,7 +298,6 @@ export class ProductsService {
       throw new NotFoundException('Product not found');
     }
 
-    // Get products from the same category, excluding the current product
     const recommended = await this.productRepository
       .createQueryBuilder('product')
       .leftJoinAndSelect('product.seller', 'seller')
@@ -234,19 +308,23 @@ export class ProductsService {
       .take(limit)
       .getMany();
 
-    // Convert simple-array string to array
-    return recommended.map(product => {
-      if (product) {
-        const p = product as any;
-        if (typeof p.images === 'string') {
-          p.images = p.images ? p.images.split(',') : [];
-        }
-        if (typeof p.tags === 'string') {
-          p.tags = p.tags ? p.tags.split(',') : [];
-        }
+    return this.mapProducts(recommended);
+  }
+
+  private mapProducts(products: Product[]): Product[] {
+    return products.map(p => this.mapProduct(p));
+  }
+
+  private mapProduct(product: Product): Product {
+    if (product) {
+      const p = product as any;
+      if (typeof p.images === 'string') {
+        p.images = p.images ? p.images.split(',') : [];
       }
-      return product;
-    });
+      if (typeof p.tags === 'string') {
+        p.tags = p.tags ? p.tags.split(',') : [];
+      }
+    }
+    return product;
   }
 }
-

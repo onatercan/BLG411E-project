@@ -2,6 +2,8 @@ import {
   Controller,
   Get,
   Post,
+  Put,
+  Delete,
   Body,
   Param,
   Query,
@@ -10,15 +12,19 @@ import {
   HttpStatus,
   NotFoundException,
   UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { ProductsService } from './products.service';
 import { AuthService } from '../auth/auth.service';
 import {
   CreateProductDto,
+  UpdateProductDto,
   CreateReviewDto,
   CreateSellerDto,
 } from './products.dto';
+import { RolesGuard, Roles } from '../auth/roles.guard';
+import { UserRole } from '../entities/user.entity';
 
 @ApiTags('products')
 @Controller('products')
@@ -35,13 +41,21 @@ export class ProductsController {
     @Query('category') category?: string,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
+    @Query('search') search?: string,
+    @Query('inStock') inStock?: string,
+    @Query('sortBy') sortBy?: string,
+    @Query('sortOrder') sortOrder?: 'ASC' | 'DESC',
   ) {
-    const products = await this.productsService.findAll(
+    const result = await this.productsService.findAll(
       category,
       limit ? parseInt(limit, 10) : undefined,
       offset ? parseInt(offset, 10) : undefined,
+      search,
+      inStock === 'true' ? true : inStock === 'false' ? false : undefined,
+      sortBy,
+      sortOrder,
     );
-    return { products };
+    return result;
   }
 
   @Get(':id')
@@ -57,11 +71,41 @@ export class ProductsController {
   }
 
   @Post()
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a new product' })
   @ApiResponse({ status: 201, description: 'Product created' })
   async create(@Body() createProductDto: CreateProductDto) {
     const product = await this.productsService.create(createProductDto);
     return { product };
+  }
+
+  @Put(':id')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update a product' })
+  @ApiResponse({ status: 200, description: 'Product updated' })
+  @ApiResponse({ status: 404, description: 'Product not found' })
+  async update(
+    @Param('id') id: string,
+    @Body() updateProductDto: UpdateProductDto,
+  ) {
+    const product = await this.productsService.update(id, updateProductDto);
+    return { product };
+  }
+
+  @Delete(':id')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Delete a product' })
+  @ApiResponse({ status: 200, description: 'Product deleted' })
+  @ApiResponse({ status: 404, description: 'Product not found' })
+  async remove(@Param('id') id: string) {
+    await this.productsService.delete(id);
+    return { message: 'Product deleted successfully' };
   }
 
   @Post(':id/reviews')
@@ -129,4 +173,3 @@ export class SellersController {
     return { seller };
   }
 }
-

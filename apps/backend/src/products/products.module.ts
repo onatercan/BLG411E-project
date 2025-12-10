@@ -8,9 +8,11 @@ import { Seller } from '../entities/seller.entity';
 import { User } from '../entities/user.entity';
 import { AuthModule } from '../auth/auth.module';
 
+import { ProductVariant } from '../entities/product-variant.entity';
+
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Product, Review, Seller, User]),
+    TypeOrmModule.forFeature([Product, Review, Seller, User, ProductVariant]),
     AuthModule,
   ],
   controllers: [ProductsController, SellersController],
