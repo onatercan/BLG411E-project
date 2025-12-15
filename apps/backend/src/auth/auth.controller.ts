@@ -64,6 +64,8 @@ export class AuthController {
         email: userWithoutPassword.email,
         roles: userWithoutPassword.roles,
         status: userWithoutPassword.status,
+        xp: userWithoutPassword.xp ?? 0,
+        level: userWithoutPassword.level ?? 'Hobbyist',
         createdAt: userWithoutPassword.createdAt.toISOString(),
         updatedAt: userWithoutPassword.updatedAt.toISOString(),
       },
