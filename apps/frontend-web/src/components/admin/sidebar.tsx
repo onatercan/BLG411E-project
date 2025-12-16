@@ -36,9 +36,10 @@ const sidebarItems = [
 export function AdminSidebar() {
   const pathname = usePathname();
 
-  // 1. clear the query params etc
-  // 2. find exact match
-  const selectedItem = sidebarItems.find((item) => pathname === item.href);
+  // Find matching item - exact match or if pathname starts with the href (for nested routes)
+  const selectedItem = sidebarItems.find(
+    (item) => pathname === item.href || pathname.startsWith(item.href + "/")
+  );
 
   return (
     <aside className="fixed left-0 top-16 z-40 h-[calc(100vh-4rem)] w-64 border-r bg-background">
