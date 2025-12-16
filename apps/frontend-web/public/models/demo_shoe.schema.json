@@ -1,9 +1,9 @@
 {
     "name": "demo_shoe",
     "colors": [
-        {"partName": "mesh_0", "value": "#656500"},
-        {"partName": "mesh_1", "value": "#FFFF55"},
-        {"partName": "mesh_2", "value": "#0033FF"}
+        {"partName": "mesh_0", "value": "#CCCCCC"},
+        {"partName": "mesh_1", "value": "#FF0000"},
+        {"partName": "mesh_2", "value": "#00008B"}
     ],
     "textures": [
         {
