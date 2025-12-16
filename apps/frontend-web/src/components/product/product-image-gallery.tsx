@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { ZoomIn } from "lucide-react";
-import ObjectViewerWrapper from "@/components/ObjectViewerWrapper";
+import ObjectCustomizer from "@/components/object-customizer/ObjectCustomizer";
 
 interface ProductImageGalleryProps {
   images: string[];
@@ -53,11 +53,10 @@ export function ProductImageGallery({
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-center">
           <div className="relative aspect-square w-[90%] overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800">
-            <ObjectViewerWrapper
-              modelName="nike"
-              scale={1.2}
+            <ObjectCustomizer
+              name="demo_shoe"
               autoRotate={true}
-              autoRotateSpeed={2}
+              autoRotateSpeed={0.5}
             />
           </div>
         </div>
