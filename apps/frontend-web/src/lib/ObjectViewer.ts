@@ -249,9 +249,10 @@ export default class ObjectViewer {
     mat.needsUpdate = true;
   }
 
-  public applyTextureByUrl(partName: string, url: string, isTransparent: boolean = false) {
+  public applyTextureByUrl(partName: string, url: string, isTransparent: boolean = false, flipY: boolean = false) {
     this.textureLoader.load(url,
       (texture) => {
+        texture.flipY = flipY;
         this.applyTexture(partName, texture, isTransparent);
       }
     );
