@@ -81,7 +81,7 @@ export default function CartPage() {
                     <CardContent className="p-6">
                       <div className="flex gap-6">
                         <Link
-                          href={`/products/${item.productId}`}
+                          href={`/explore/${item.productId}`}
                           className="relative w-32 h-32 flex-shrink-0 bg-muted rounded-none"
                         >
                           {item.image && (
@@ -94,7 +94,7 @@ export default function CartPage() {
                           )}
                         </Link>
                         <div className="flex-1 min-w-0">
-                          <Link href={`/products/${item.productId}`}>
+                          <Link href={`/explore/${item.productId}`}>
                             <h3 className="text-lg font-semibold uppercase tracking-wide mb-2 hover:underline">
                               {item.productName}
                             </h3>
