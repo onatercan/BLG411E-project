@@ -204,6 +204,8 @@ export default class ObjectViewer {
     this.textureLoader.load(url,
       (texture) => {
         texture.flipY = flipY;
+        texture.magFilter = THREE.NearestFilter;
+        texture.minFilter = THREE.NearestFilter;
         this.applyTexture(partName, texture, isTransparent);
       }
     );

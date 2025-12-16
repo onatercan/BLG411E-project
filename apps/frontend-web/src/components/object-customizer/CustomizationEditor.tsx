@@ -1,5 +1,6 @@
 import React, { useState, useEffect, ReactNode } from "react";
 import { CustomizationConfig } from "./ConfigType";
+import ModifyImageFrameToTransparent from "@/lib/ImageTransparentFrameModifier";
 
 export type SectionConfig = {
   type: "color" | "texture" | "sticker";
@@ -94,7 +95,7 @@ export default function CustomizationEditor({
 
   const sectionEntries = Object.entries(sections);
   const activeSection = sections[activeSectionName];
-  
+
   const stickerSize = stickerSizes[activeSectionName] ?? 1;
   const stickerPosition = stickerPositions[activeSectionName] ?? 0;
 
@@ -107,8 +108,8 @@ export default function CustomizationEditor({
   };
 
   const updateSticker = (section: string, type: ("sticker-size" | "sticker-position")): void => {
-    let adjustedValue = type === "sticker-size" ? 1/stickerSize : -stickerPosition;
-    
+    let adjustedValue = type === "sticker-size" ? 1 / stickerSize : -stickerPosition;
+
     onChange([{
       partName: section,
       type: type,
@@ -127,15 +128,17 @@ export default function CustomizationEditor({
       } catch { }
     }
 
-    const url = URL.createObjectURL(file);
-    setCustomSticker(url);
+    ModifyImageFrameToTransparent(URL.createObjectURL(file)).then((url) => {
+      setCustomSticker(url);
 
-    setSelectedOptions((prev) => ({
-      ...prev,
-      [activeSectionName]: url,
-    }));
+      setSelectedOptions((prev) => ({
+        ...prev,
+        [activeSectionName]: url,
+      }));
 
-    updateModel(activeSectionName, url);
+      updateModel(activeSectionName, url);
+    });
+
   };
 
   type OptionBoxProps = {
