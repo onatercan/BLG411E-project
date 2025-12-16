@@ -49,21 +49,30 @@ export default function ObjectViewerWrapper({
           break;
 
         case "texture":
-          viewerRef.current.applyTextureByUrl(config.partName, config.value); 
+          viewerRef.current.applyTextureByUrl(config.partName, config.value);
           break;
 
         case "sticker":
           viewerRef.current.applyTextureByUrl(config.partName, config.value, true);
-          break;     
+          break;
       }
     }
   }, [config])
 
   // handle window resize
   useEffect(() => {
-    const handleResize = () => viewerRef.current?.onWindowResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    if (!viewerRef.current) return;
+
+    const el = viewerRef.current.container;
+    if (!el) return;
+
+    const ro = new ResizeObserver(() => {
+      viewerRef.current?.onCanvasResize();
+    });
+
+    ro.observe(el);
+
+    return () => ro.disconnect();
   }, []);
 
   return <div ref={containerRef} style={{ width: "100%", height: "100%" }} />;

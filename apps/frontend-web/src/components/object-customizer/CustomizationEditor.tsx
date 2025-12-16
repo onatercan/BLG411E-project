@@ -128,7 +128,7 @@ export default function CustomizationEditor({
   const OptionBox = ({ isSelected, onClick, children }: OptionBoxProps) => (
     <div
       onClick={onClick}
-      className={`w-24 h-24 min-w-[96px] cursor-pointer p-1 transition-all duration-150 flex items-center justify-center ${
+      className={`w-24 h-24 min-w-[48px] cursor-pointer p-1 transition-all duration-150 flex items-center justify-center ${
         isSelected
           ? "border-2 border-white"
           : "border border-white/60 hover:border-white"

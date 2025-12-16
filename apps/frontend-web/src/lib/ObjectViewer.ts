@@ -257,7 +257,7 @@ export default class ObjectViewer {
     );
   }
 
-  public onWindowResize() {
+  public onCanvasResize() {
     this.camera.aspect =
       this.container.clientWidth / this.container.clientHeight;
     this.camera.updateProjectionMatrix();
