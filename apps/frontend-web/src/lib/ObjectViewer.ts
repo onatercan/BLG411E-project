@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 class TextureDetails {
+  partName!: string;
   name!: string;
   transparent?: boolean;
   wrap?: boolean;
@@ -10,9 +11,9 @@ class TextureDetails {
   offset?: number[];
 }
 
-class CustomizationDetails {
+export class CustomizationDetails {
   name!: string;
-  colors!: string[];
+  colors!: {partName: string, value: string}[];
   textures?: (TextureDetails | null)[];
 
   static async tryGet(name: string) {
@@ -33,13 +34,18 @@ class CustomizationDetails {
 export interface ObjectViewerOptions {
   modelName: string;
   scale?: number;
-  customization?: CustomizationDetails;
+  autoRotate?: boolean;
+  autoRotateSpeed?: number;
 }
 
 export default class ObjectViewer {
   container: HTMLElement;
-  scale: number = 1;
   modelName!: string;
+  
+  scale = 1;
+  autoRotate = false;
+  autoRotateSpeed = 1;
+
   customizationDetails?: CustomizationDetails;
 
   scene!: THREE.Scene;
@@ -51,15 +57,19 @@ export default class ObjectViewer {
   model!: THREE.Object3D;
   lightDirectional!: THREE.DirectionalLight;
   lightAmbient!: THREE.AmbientLight;
-  gridHelper!: THREE.GridHelper;
+  stars!: THREE.Points;
+
+  textureLoader = new THREE.TextureLoader();
 
   constructor(container: HTMLElement, options: ObjectViewerOptions) {
     this.container = container;
-
     this.modelName = options.modelName;
 
     if (options.scale) this.scale = options.scale;
-    if (options.customization) this.customizationDetails = options.customization;
+    if (options.autoRotate !== undefined)
+      this.autoRotate = options.autoRotate;
+    if (options.autoRotateSpeed)
+      this.autoRotateSpeed = options.autoRotateSpeed;
 
     this.init();
   }
@@ -67,31 +77,38 @@ export default class ObjectViewer {
   public init() {
     // create scene, camera, renderer
     this.scene = new THREE.Scene();
+
     this.camera = new THREE.PerspectiveCamera(
       75,
       this.container.clientWidth / this.container.clientHeight,
       0.1,
       1000
     );
-    this.camera.position.z = 5;
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
-    this.renderer.setClearColor(0xdddddd);
+    this.renderer.setSize(
+      this.container.clientWidth,
+      this.container.clientHeight
+    );
+    this.renderer.setClearColor(0x000000);
     this.container.appendChild(this.renderer.domElement);
 
-    // controls
+    this.createStarfield();
+
     this.camera.position.set(-10, 10, 0);
-    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+
+    this.controls = new OrbitControls(
+      this.camera,
+      this.renderer.domElement
+    );
     this.controls.target.set(0, 0, 0);
     this.controls.minPolarAngle = 0;
     this.controls.maxPolarAngle = Math.PI * 0.5;
     this.controls.minDistance = 4;
     this.controls.maxDistance = 20;
+    this.controls.autoRotate = this.autoRotate;
+    this.controls.autoRotateSpeed = this.autoRotateSpeed;
     this.controls.update();
-
-    // load model
-    this.loadModel();
 
     // lighting
     this.lightAmbient = new THREE.AmbientLight(0xffffff, 0.3);
@@ -101,80 +118,103 @@ export default class ObjectViewer {
     this.scene.add(this.lightDirectional);
     this.scene.add(this.lightAmbient);
 
-    // grid
-    this.gridHelper = new THREE.GridHelper(20, 60); // to match length in cm, we x3 the divisions (looks not good, maybe we can revert later)
-    this.scene.add(this.gridHelper);
-
+    this.loadModel();
     this.animate();
   }
 
-  private async loadModel() {
 
-    // import default schema if customizations arent specified
+  private createStarfield() {
+    const starGeometry = new THREE.BufferGeometry();
+    const count = 2000;
+    const positions = new Float32Array(count * 3);
+
+    for (let i = 0; i < positions.length; i++) {
+      positions[i] = (Math.random() - 0.5) * 2000;
+    }
+
+    starGeometry.setAttribute(
+      "position",
+      new THREE.BufferAttribute(positions, 3)
+    );
+
+    const starMaterial = new THREE.PointsMaterial({
+      color: 0xffffff,
+      size: 1,
+      sizeAttenuation: false,
+    });
+
+    this.stars = new THREE.Points(starGeometry, starMaterial);
+    this.scene.add(this.stars);
+  }
+
+  private async loadModel() {
     if (!this.customizationDetails) {
-      this.customizationDetails = await CustomizationDetails.tryGet(this.modelName);
+      this.customizationDetails =
+        await CustomizationDetails.tryGet(this.modelName);
+
       if (!this.customizationDetails) {
-        console.error("ObjectViewer: Can't fetch the shema for this object");
+        console.error("ObjectViewer: schema fetch failed");
         return;
       }
     }
 
-    // load model
-    const gltfLoader = new GLTFLoader();
-    gltfLoader.load(
-      `models/${this.modelName}.glb`,
-      (gltf) => {
-        this.model = gltf.scene;
-        this.model.scale.set(this.scale, this.scale, this.scale);
+    const loader = new GLTFLoader();
+    loader.load(`models/${this.modelName}.glb`, (gltf) => {
+      this.model = gltf.scene;
+      this.model.scale.set(this.scale, this.scale, this.scale);
 
-        // process all meshes materials etc
-
-        // set materials
-        this.model.traverse((obj) => {
-          if (obj instanceof THREE.Mesh) {
-            obj.material = new THREE.MeshStandardMaterial();
-          }
-        })
-
-        // set colors and textures
-        this.customizationDetails?.colors?.forEach((color, i) => this.applyColor(i, color));
-
-        const textureLoader = new THREE.TextureLoader();
-        this.customizationDetails?.textures?.forEach((textureDetails, i) => {
-          if (textureDetails == null) return;
-
-          textureLoader.load(`textures/${textureDetails.name}.png`,
-            (texture) => {
-              
-              // update tiling and offset
-              if (textureDetails.tiling) texture.repeat = new THREE.Vector2().fromArray(textureDetails.tiling);
-              if (textureDetails.offset) texture.offset = new THREE.Vector2().fromArray(textureDetails.offset);
-
-              // update wrapping
-              const wrappingType = (textureDetails.wrap ?? true) ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
-              texture.wrapS = wrappingType;
-              texture.wrapT = wrappingType;
-              texture.needsUpdate = true;
-
-              this.applyTexture(i, texture, textureDetails.transparent ?? false);
-            }
-          );
-        });
-
-        // add to scene
-        this.scene.add(gltf.scene);
-
-        // focus camera to this
-        const boundingBox = new THREE.Box3().expandByObject(gltf.scene);
-        boundingBox.getCenter(this.controls.target);  // ?? why vec3 is a class :D
+      this.model.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          obj.material = new THREE.MeshStandardMaterial();
+        }
       });
+
+      this.customizationDetails.colors.forEach((c) =>
+        this.applyColor(c.partName, c.value)
+      );
+
+      this.customizationDetails.textures?.forEach((t) => {
+        if (!t) return;
+
+        this.textureLoader.load(
+          `textures/${t.name}.png`,
+          (texture) => {
+            if (t.tiling)
+              texture.repeat.fromArray(t.tiling);
+            if (t.offset)
+              texture.offset.fromArray(t.offset);
+
+            const wrap =
+              t.wrap ?? true
+                ? THREE.RepeatWrapping
+                : THREE.ClampToEdgeWrapping;
+
+            texture.wrapS = wrap;
+            texture.wrapT = wrap;
+            texture.needsUpdate = true;
+
+            this.applyTexture(
+              t.partName,
+              texture,
+              t.transparent ?? false
+            );
+          }
+        );
+      });
+
+      this.scene.add(this.model);
+
+      const box = new THREE.Box3().expandByObject(this.model);
+      box.getCenter(this.controls.target);
+
+      this.controls.autoRotate = this.autoRotate;
+      this.controls.autoRotateSpeed = this.autoRotateSpeed;
+    });
   }
 
   public animate = () => {
     this.animationId = requestAnimationFrame(this.animate);
-
     this.controls.update();
-
     this.renderer.render(this.scene, this.camera);
   };
 
@@ -184,10 +224,10 @@ export default class ObjectViewer {
   }
 
   // Applies color to the mesh
-  private applyColor(partIndex: number, color: string) {
-    const mesh = this.model.getObjectByName(`mesh_${partIndex}`);
+  public applyColor(partName: string, color: string) {
+    const mesh = this.model.getObjectByName(partName);
     if (!(mesh instanceof THREE.Mesh)) {
-      console.warn(`ObjectViewer: No mesh is named as mesh_${partIndex}`);
+      console.warn(`ObjectViewer: No mesh is named as ${partName}`);
       return;
     }
 
@@ -195,27 +235,11 @@ export default class ObjectViewer {
     mat.color.set(color);
   }
 
-  // Applies color to the mesh and saves it into the details
-  public updateColor(partIndex: number, color: string) {
-    if (!this.customizationDetails) {
-      console.warn("ObjectViewer: CustomizationDetails are missing!");
-      return;
-    }
-
-    if (!this.customizationDetails.colors || this.customizationDetails.colors.length <= partIndex) {
-      console.warn(`ObjectViewer: Schema doesn't have color ${partIndex} specified for ${this.customizationDetails.name}`);
-      return;
-    }
-
-    this.customizationDetails.colors[partIndex] = color;
-    this.applyColor(partIndex, color);
-  }
-
   // Applies texture to the mesh
-  private applyTexture(partIndex: number, texture: THREE.Texture, isTransparent: boolean) {
-    const mesh = this.model.getObjectByName(`mesh_${partIndex}`);
+  public applyTexture(partName: string, texture: THREE.Texture, isTransparent: boolean) {
+    const mesh = this.model.getObjectByName(partName);
     if (!(mesh instanceof THREE.Mesh)) {
-      console.warn(`ObjectViewer: No mesh is named as mesh_${partIndex}`);
+      console.warn(`ObjectViewer: No mesh is named as ${partName}`);
       return;
     }
 
@@ -225,20 +249,34 @@ export default class ObjectViewer {
     mat.needsUpdate = true;
   }
 
-  public onWindowResize() {
-    this.camera.aspect = this.container.clientWidth / this.container.clientHeight;
+  public applyTextureByUrl(partName: string, url: string, isTransparent: boolean = false) {
+    this.textureLoader.load(url,
+      (texture) => {
+        this.applyTexture(partName, texture, isTransparent);
+      }
+    );
+  }
+
+  public onCanvasResize() {
+    this.camera.aspect =
+      this.container.clientWidth / this.container.clientHeight;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
+    this.renderer.setSize(
+      this.container.clientWidth,
+      this.container.clientHeight
+    );
   }
 
   public destroy() {
-    if (this.animationId) cancelAnimationFrame(this.animationId);
+    if (this.animationId)
+      cancelAnimationFrame(this.animationId);
 
-    // Dispose of Three.js objects
+    if (this.stars) {
+      this.stars.geometry.dispose();
+      (this.stars.material as THREE.Material).dispose();
+    }
+
     this.renderer.dispose();
     this.container.removeChild(this.renderer.domElement);
-
-    // TODO: dispose geometries, materials, textures
-
   }
 }
