@@ -12,7 +12,7 @@ export interface ObjectViewerOptions {
 export default class ObjectViewer {
   container: HTMLElement;
   modelName!: string;
-  
+
   scale = 1;
   autoRotate = false;
   autoRotateSpeed = 1;
@@ -31,6 +31,7 @@ export default class ObjectViewer {
   lightDirectional!: THREE.DirectionalLight;
   lightAmbient!: THREE.AmbientLight;
   stars!: THREE.Points;
+  skybox!: THREE.Mesh;
 
   textureLoader = new THREE.TextureLoader();
 
@@ -67,6 +68,7 @@ export default class ObjectViewer {
     this.container.appendChild(this.renderer.domElement);
 
     this.createStarfield();
+    this.createSkybox();
 
     this.camera.position.set(-10, 10, 0);
 
@@ -120,6 +122,18 @@ export default class ObjectViewer {
     this.scene.add(this.stars);
   }
 
+  private createSkybox() {
+    const skybox = new THREE.SphereGeometry(500, 32, 32);
+    const skyboxMaterial = new THREE.MeshBasicMaterial({
+      map: this.textureLoader.load("textures/skybox.jpg"),
+      color: 0xff00ff,
+      side: THREE.BackSide,
+    });
+    const skyboxMesh = new THREE.Mesh(skybox, skyboxMaterial);
+    this.skybox = skyboxMesh;
+    this.scene.add(skyboxMesh);
+  }
+
   private async loadModel() {
 
     const loader = new GLTFLoader();
@@ -136,10 +150,12 @@ export default class ObjectViewer {
       for (const [partName, color] of Object.entries(this.cachedColorConfigs)) {
         this.applyColor(partName, color);
       }
+      this.cachedColorConfigs = {};
 
       for (const [partName, { texture, transparent }] of Object.entries(this.cachedTextureConfigs)) {
         this.applyTexture(partName, texture, transparent);
       }
+      this.cachedTextureConfigs = {};
 
       this.scene.add(this.model);
 
@@ -154,6 +170,10 @@ export default class ObjectViewer {
   public animate = () => {
     this.animationId = requestAnimationFrame(this.animate);
     this.controls.update();
+
+    const skyBoxMaterial = this.skybox.material as THREE.MeshBasicMaterial; 
+    skyBoxMaterial.color.offsetHSL(0.0001, 0, 0);
+
     this.renderer.render(this.scene, this.camera);
   };
 
@@ -187,7 +207,7 @@ export default class ObjectViewer {
       this.cachedTextureConfigs[partName] = { texture, transparent: isTransparent };
       return;
     }
-    
+
     const mesh = this.model.getObjectByName(partName);
     if (!(mesh instanceof THREE.Mesh)) {
       console.warn(`ObjectViewer: No mesh is named as ${partName}`);
