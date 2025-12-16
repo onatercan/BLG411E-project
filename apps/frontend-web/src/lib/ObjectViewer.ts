@@ -2,35 +2,6 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
-class TextureDetails {
-  partName!: string;
-  name!: string;
-  transparent?: boolean;
-  wrap?: boolean;
-  tiling?: number[];
-  offset?: number[];
-}
-
-export class CustomizationDetails {
-  name!: string;
-  colors!: {partName: string, value: string}[];
-  textures?: (TextureDetails | null)[];
-
-  static async tryGet(name: string) {
-    const raw = await fetch(`models/${name}.schema.json`);
-    const details = (await raw.json()) as CustomizationDetails;
-
-    details.textures?.forEach((tex) => {
-      if (tex == null) return;
-       
-      tex.transparent ??= false;
-      tex.wrap ??= true;
-    });
-
-    return details;
-  }
-}
-
 export interface ObjectViewerOptions {
   modelName: string;
   scale?: number;
@@ -46,7 +17,9 @@ export default class ObjectViewer {
   autoRotate = false;
   autoRotateSpeed = 1;
 
-  customizationDetails?: CustomizationDetails;
+  // to cache initial configs before the model is loaded
+  cachedColorConfigs: Record<string, string> = {};
+  cachedTextureConfigs: Record<string, { texture: THREE.Texture, transparent: boolean }> = {};
 
   scene!: THREE.Scene;
   camera!: THREE.PerspectiveCamera;
@@ -148,15 +121,6 @@ export default class ObjectViewer {
   }
 
   private async loadModel() {
-    if (!this.customizationDetails) {
-      this.customizationDetails =
-        await CustomizationDetails.tryGet(this.modelName);
-
-      if (!this.customizationDetails) {
-        console.error("ObjectViewer: schema fetch failed");
-        return;
-      }
-    }
 
     const loader = new GLTFLoader();
     loader.load(`models/${this.modelName}.glb`, (gltf) => {
@@ -169,38 +133,13 @@ export default class ObjectViewer {
         }
       });
 
-      this.customizationDetails.colors.forEach((c) =>
-        this.applyColor(c.partName, c.value)
-      );
+      for (const [partName, color] of Object.entries(this.cachedColorConfigs)) {
+        this.applyColor(partName, color);
+      }
 
-      this.customizationDetails.textures?.forEach((t) => {
-        if (!t) return;
-
-        this.textureLoader.load(
-          `textures/${t.name}.png`,
-          (texture) => {
-            if (t.tiling)
-              texture.repeat.fromArray(t.tiling);
-            if (t.offset)
-              texture.offset.fromArray(t.offset);
-
-            const wrap =
-              t.wrap ?? true
-                ? THREE.RepeatWrapping
-                : THREE.ClampToEdgeWrapping;
-
-            texture.wrapS = wrap;
-            texture.wrapT = wrap;
-            texture.needsUpdate = true;
-
-            this.applyTexture(
-              t.partName,
-              texture,
-              t.transparent ?? false
-            );
-          }
-        );
-      });
+      for (const [partName, { texture, transparent }] of Object.entries(this.cachedTextureConfigs)) {
+        this.applyTexture(partName, texture, transparent);
+      }
 
       this.scene.add(this.model);
 
@@ -225,6 +164,12 @@ export default class ObjectViewer {
 
   // Applies color to the mesh
   public applyColor(partName: string, color: string) {
+    if (!this.model) {
+      // cache the config if the model is not loaded yet
+      this.cachedColorConfigs[partName] = color;
+      return;
+    }
+
     const mesh = this.model.getObjectByName(partName);
     if (!(mesh instanceof THREE.Mesh)) {
       console.warn(`ObjectViewer: No mesh is named as ${partName}`);
@@ -237,6 +182,12 @@ export default class ObjectViewer {
 
   // Applies texture to the mesh
   public applyTexture(partName: string, texture: THREE.Texture, isTransparent: boolean) {
+    if (!this.model) {
+      // cache the config if the model is not loaded yet
+      this.cachedTextureConfigs[partName] = { texture, transparent: isTransparent };
+      return;
+    }
+    
     const mesh = this.model.getObjectByName(partName);
     if (!(mesh instanceof THREE.Mesh)) {
       console.warn(`ObjectViewer: No mesh is named as ${partName}`);

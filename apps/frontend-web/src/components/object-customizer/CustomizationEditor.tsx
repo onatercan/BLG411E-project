@@ -11,12 +11,12 @@ export type SectionsMap = Record<string, SectionConfig>;
 
 export default function CustomizationEditor({
   paletteName,
-  config,
+  configs,
   onChange,
 }: {
   paletteName: string;
-  config: CustomizationConfig;
-  onChange: (config: CustomizationConfig) => void;
+  configs: CustomizationConfig[];
+  onChange: (configs: CustomizationConfig[]) => void;
 }) {
   const [sections, setSections] = useState<SectionsMap | null>(null);
   const [activeSectionName, setActiveSection] = useState<string | null>(null);
@@ -55,18 +55,22 @@ export default function CustomizationEditor({
 
     const initial: Record<string, string> = {};
 
+    const newConfigs: CustomizationConfig[] = [];
     Object.entries(sections).forEach(([name, section]) => {
       if (!section.options.length) return;
 
       const first = section.options[0];
       initial[name] = first;
 
-      onChange({
+      newConfigs.push({
         partName: name,
         type: section.type,
         value: first,
       });
+      
     });
+
+    onChange(newConfigs);
 
     setSelectedOptions(initial);
     setActiveSection(Object.keys(sections)[0] ?? null);
@@ -91,11 +95,11 @@ export default function CustomizationEditor({
   const activeSection = sections[activeSectionName];
 
   const updateModel = (section: string, option: string): void => {
-    onChange({
+    onChange([{
       partName: section,
       type: sections[section].type,
       value: option,
-    });
+    }]);
   };
 
   const handleUpload = (e: React.ChangeEvent<HTMLInputElement>): void => {

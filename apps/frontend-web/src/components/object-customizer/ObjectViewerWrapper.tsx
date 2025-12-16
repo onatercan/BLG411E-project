@@ -3,13 +3,13 @@ import ObjectViewer from "@/lib/ObjectViewer";
 import { CustomizationConfig } from "./ConfigType";
 
 export default function ObjectViewerWrapper({
-  modelName, scale, autoRotate, autoRotateSpeed, config
+  modelName, scale, autoRotate, autoRotateSpeed, configs
 }: {
   modelName: string,
   scale?: number,
   autoRotate?: boolean,
   autoRotateSpeed?: number,
-  config?: CustomizationConfig
+  configs: CustomizationConfig[]
 }
 ) {
   // containerRef will hold the div element
@@ -43,21 +43,25 @@ export default function ObjectViewerWrapper({
   // handle customization configurations
   useEffect(() => {
     if (viewerRef.current) {
-      switch (config?.type) {
-        case "color":
-          viewerRef.current.applyColor(config.partName, config.value);
-          break;
-
-        case "texture":
-          viewerRef.current.applyTextureByUrl(config.partName, config.value);
-          break;
-
-        case "sticker":
-          viewerRef.current.applyTextureByUrl(config.partName, config.value, true);
-          break;
+      for (const config of configs)
+      {
+        switch (config?.type) {
+          case "color":
+            viewerRef.current.applyColor(config.partName, config.value);
+            break;
+  
+          case "texture":
+            viewerRef.current.applyTextureByUrl(config.partName, config.value);
+            break;
+  
+          case "sticker":
+            viewerRef.current.applyTextureByUrl(config.partName, config.value, true);
+            break;
+        }
       }
     }
-  }, [config])
+
+  }, [configs])
 
   // handle window resize
   useEffect(() => {
