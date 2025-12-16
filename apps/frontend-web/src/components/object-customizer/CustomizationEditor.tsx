@@ -1,7 +1,6 @@
 import React, { useState, useEffect, ReactNode } from "react";
 import { CustomizationConfig } from "./ConfigType";
 
-
 export type SectionConfig = {
   type: "color" | "texture" | "sticker";
   label: string;
@@ -11,15 +10,24 @@ export type SectionConfig = {
 export type SectionsMap = Record<string, SectionConfig>;
 
 export default function CustomizationEditor({
-  paletteName, config, onChange
+  paletteName,
+  config,
+  onChange,
 }: {
-  paletteName: string,
-  config: CustomizationConfig,
-  onChange: (config: CustomizationConfig) => void
-}
-) {
+  paletteName: string;
+  config: CustomizationConfig;
+  onChange: (config: CustomizationConfig) => void;
+}) {
   const [sections, setSections] = useState<SectionsMap | null>(null);
+  const [activeSectionName, setActiveSection] = useState<string | null>(null);
 
+  // keep selection PER SECTION
+  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
+
+  const [customSticker, setCustomSticker] = useState<string | null>(null);
+  const [stickerSize, setStickerSize] = useState<number>(1);
+
+  // --- load palette ---
   useEffect(() => {
     let cancelled = false;
 
@@ -41,76 +49,73 @@ export default function CustomizationEditor({
     };
   }, [paletteName]);
 
-  const [activeSectionName, setActiveSection] = useState<string | null>(null);
-  const [selectedOption, setSelectedOption] = useState<string | null>(null);
-  const [customSticker, setCustomSticker] = useState<string | null>(null);
-  const [stickerSize, setStickerSize] = useState<number>(1);
-
+  // --- initialize selections + call update for each section ---
   useEffect(() => {
     if (!sections) return;
 
-    const keys = Object.keys(sections);
-    if (keys.length === 0) return;
+    const initial: Record<string, string> = {};
 
-    setActiveSection(keys[0]);
+    Object.entries(sections).forEach(([name, section]) => {
+      if (!section.options.length) return;
+
+      const first = section.options[0];
+      initial[name] = first;
+
+      onChange({
+        partName: name,
+        type: section.type,
+        value: first,
+      });
+    });
+
+    setSelectedOptions(initial);
+    setActiveSection(Object.keys(sections)[0] ?? null);
   }, [sections]);
 
+  // --- cleanup blob urls ---
   useEffect(() => {
     return () => {
-      if (
-        customSticker &&
-        typeof customSticker === "string" &&
-        customSticker.startsWith("blob:")
-      ) {
+      if (customSticker?.startsWith("blob:")) {
         try {
           URL.revokeObjectURL(customSticker);
-        } catch {
-          /* ignore */
-        }
+        } catch {}
       }
     };
   }, [customSticker]);
 
-  if (sections == null || activeSectionName == null) {
-    // Skip rendering until sections are loaded
-    return (<div> Customization Options are Loading...</div>);
+  if (!sections || !activeSectionName) {
+    return <div>Customization Options are Loading...</div>;
   }
 
   const sectionEntries = Object.entries(sections);
-
-  if (!activeSectionName) return null;
   const activeSection = sections[activeSectionName];
 
   const updateModel = (section: string, option: string): void => {
-    let newConfig: CustomizationConfig = {
+    onChange({
       partName: section,
-      type: activeSection.type,
-      value: option
-    };
-
-    onChange(newConfig);
+      type: sections[section].type,
+      value: option,
+    });
   };
 
   const handleUpload = (e: React.ChangeEvent<HTMLInputElement>): void => {
-    const files = e.target.files;
-    const file = files && files.length ? files[0] : null;
+    const file = e.target.files?.[0];
     if (!file) return;
 
-    if (
-      customSticker &&
-      typeof customSticker === "string" &&
-      customSticker.startsWith("blob:")
-    ) {
+    if (customSticker?.startsWith("blob:")) {
       try {
         URL.revokeObjectURL(customSticker);
-      } catch {
-        /* ignore */
-      }
+      } catch {}
     }
 
     const url = URL.createObjectURL(file);
     setCustomSticker(url);
-    setSelectedOption(url);
+
+    setSelectedOptions((prev) => ({
+      ...prev,
+      [activeSectionName]: url,
+    }));
+
     updateModel(activeSectionName, url);
   };
 
@@ -123,10 +128,11 @@ export default function CustomizationEditor({
   const OptionBox = ({ isSelected, onClick, children }: OptionBoxProps) => (
     <div
       onClick={onClick}
-      className={`w-24 h-24 min-w-[96px] cursor-pointer p-1 transition-all duration-150 flex items-center justify-center ${isSelected
+      className={`w-24 h-24 min-w-[96px] cursor-pointer p-1 transition-all duration-150 flex items-center justify-center ${
+        isSelected
           ? "border-2 border-white"
           : "border border-white/60 hover:border-white"
-        }`}
+      }`}
     >
       <div className={`w-full h-full p-1 ${isSelected ? "bg-white" : "bg-black"}`}>
         {children}
@@ -135,17 +141,17 @@ export default function CustomizationEditor({
   );
 
   return (
-    <div className="w-full p-4 text-sm text-white bg-black select-none">
+    <div className="w-full p-4 text-sm text-white bg-black select-none border border-white/20">
       <div className="flex gap-6 pb-2 mb-4 border-b border-white">
         {sectionEntries.map(([name, section]) => (
           <div
             key={name}
             onClick={() => setActiveSection(name)}
-            className={`cursor-pointer pb-1 transition-all duration-150 ${activeSectionName === name
-                ? "border-b-2 border-white px-2 text-white bg-black"
-                : "border-b-2 border-transparent text-white hover:border-white"
-              }`}
-            style={{ userSelect: "none" }}
+            className={`cursor-pointer pb-1 transition-all duration-150 ${
+              activeSectionName === name
+                ? "border-b-2 border-white px-2"
+                : "border-b-2 border-transparent hover:border-white"
+            }`}
           >
             {section.label}
           </div>
@@ -157,9 +163,12 @@ export default function CustomizationEditor({
           activeSection.options.map((c) => (
             <OptionBox
               key={c}
-              isSelected={selectedOption === c}
+              isSelected={selectedOptions[activeSectionName] === c}
               onClick={() => {
-                setSelectedOption(c);
+                setSelectedOptions((prev) => ({
+                  ...prev,
+                  [activeSectionName]: c,
+                }));
                 updateModel(activeSectionName, c);
               }}
             >
@@ -171,9 +180,12 @@ export default function CustomizationEditor({
           activeSection.options.map((t) => (
             <OptionBox
               key={t}
-              isSelected={selectedOption === t}
+              isSelected={selectedOptions[activeSectionName] === t}
               onClick={() => {
-                setSelectedOption(t);
+                setSelectedOptions((prev) => ({
+                  ...prev,
+                  [activeSectionName]: t,
+                }));
                 updateModel(activeSectionName, t);
               }}
             >
@@ -186,9 +198,12 @@ export default function CustomizationEditor({
             {activeSection.options.map((s) => (
               <OptionBox
                 key={s}
-                isSelected={selectedOption === s}
+                isSelected={selectedOptions[activeSectionName] === s}
                 onClick={() => {
-                  setSelectedOption(s);
+                  setSelectedOptions((prev) => ({
+                    ...prev,
+                    [activeSectionName]: s,
+                  }));
                   updateModel(activeSectionName, s);
                 }}
               >
@@ -212,9 +227,12 @@ export default function CustomizationEditor({
 
             {customSticker && (
               <OptionBox
-                isSelected={selectedOption === customSticker}
+                isSelected={selectedOptions[activeSectionName] === customSticker}
                 onClick={() => {
-                  setSelectedOption(customSticker);
+                  setSelectedOptions((prev) => ({
+                    ...prev,
+                    [activeSectionName]: customSticker,
+                  }));
                   updateModel(activeSectionName, customSticker);
                 }}
               >
