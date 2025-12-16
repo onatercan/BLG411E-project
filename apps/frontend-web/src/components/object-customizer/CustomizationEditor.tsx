@@ -25,7 +25,8 @@ export default function CustomizationEditor({
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
 
   const [customSticker, setCustomSticker] = useState<string | null>(null);
-  const [stickerSize, setStickerSize] = useState<number>(1);
+  const [stickerSizes, setStickerSizes] = useState<Record<string, number>>({});
+  const [stickerPositions, setStickerPositions] = useState<Record<string, number>>({});
 
   // --- load palette ---
   useEffect(() => {
@@ -67,7 +68,7 @@ export default function CustomizationEditor({
         type: section.type,
         value: first,
       });
-      
+
     });
 
     onChange(newConfigs);
@@ -82,7 +83,7 @@ export default function CustomizationEditor({
       if (customSticker?.startsWith("blob:")) {
         try {
           URL.revokeObjectURL(customSticker);
-        } catch {}
+        } catch { }
       }
     };
   }, [customSticker]);
@@ -93,6 +94,9 @@ export default function CustomizationEditor({
 
   const sectionEntries = Object.entries(sections);
   const activeSection = sections[activeSectionName];
+  
+  const stickerSize = stickerSizes[activeSectionName] ?? 1;
+  const stickerPosition = stickerPositions[activeSectionName] ?? 0;
 
   const updateModel = (section: string, option: string): void => {
     onChange([{
@@ -102,6 +106,17 @@ export default function CustomizationEditor({
     }]);
   };
 
+  const updateSticker = (section: string, type: ("sticker-size" | "sticker-position")): void => {
+    let adjustedValue = type === "sticker-size" ? 1/stickerSize : -stickerPosition;
+    
+    onChange([{
+      partName: section,
+      type: type,
+      value: adjustedValue.toString(),
+    }]);
+
+  };
+
   const handleUpload = (e: React.ChangeEvent<HTMLInputElement>): void => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -109,7 +124,7 @@ export default function CustomizationEditor({
     if (customSticker?.startsWith("blob:")) {
       try {
         URL.revokeObjectURL(customSticker);
-      } catch {}
+      } catch { }
     }
 
     const url = URL.createObjectURL(file);
@@ -132,11 +147,10 @@ export default function CustomizationEditor({
   const OptionBox = ({ isSelected, onClick, children }: OptionBoxProps) => (
     <div
       onClick={onClick}
-      className={`w-24 h-24 min-w-[48px] cursor-pointer p-1 transition-all duration-150 flex items-center justify-center ${
-        isSelected
-          ? "border-2 border-white"
-          : "border border-white/60 hover:border-white"
-      }`}
+      className={`w-24 h-24 min-w-[48px] cursor-pointer p-1 transition-all duration-150 flex items-center justify-center ${isSelected
+        ? "border-2 border-white"
+        : "border border-white/60 hover:border-white"
+        }`}
     >
       <div className={`w-full h-full p-1 ${isSelected ? "bg-white" : "bg-black"}`}>
         {children}
@@ -151,11 +165,10 @@ export default function CustomizationEditor({
           <div
             key={name}
             onClick={() => setActiveSection(name)}
-            className={`cursor-pointer pb-1 transition-all duration-150 ${
-              activeSectionName === name
-                ? "border-b-2 border-white px-2"
-                : "border-b-2 border-transparent hover:border-white"
-            }`}
+            className={`cursor-pointer pb-1 transition-all duration-150 ${activeSectionName === name
+              ? "border-b-2 border-white px-2"
+              : "border-b-2 border-transparent hover:border-white"
+              }`}
           >
             {section.label}
           </div>
@@ -198,77 +211,107 @@ export default function CustomizationEditor({
           ))}
 
         {activeSection.type === "sticker" && (
-          <>
-            {activeSection.options.map((s) => (
-              <OptionBox
-                key={s}
-                isSelected={selectedOptions[activeSectionName] === s}
-                onClick={() => {
-                  setSelectedOptions((prev) => ({
-                    ...prev,
-                    [activeSectionName]: s,
-                  }));
-                  updateModel(activeSectionName, s);
-                }}
-              >
-                <img src={s} alt="sticker" className="w-full h-full object-cover" />
-              </OptionBox>
-            ))}
+          <div className="flex gap-6 w-full">
+            {/* Sticker options */}
+            <div className="flex gap-3 overflow-x-auto items-start flex-1">
+              {activeSection.options.map((s) => (
+                <OptionBox
+                  key={s}
+                  isSelected={selectedOptions[activeSectionName] === s}
+                  onClick={() => {
+                    setSelectedOptions((prev) => ({
+                      ...prev,
+                      [activeSectionName]: s,
+                    }));
+                    updateModel(activeSectionName, s);
+                  }}
+                >
+                  <img src={s} alt="sticker" className="w-full h-full object-cover" />
+                </OptionBox>
+              ))}
 
-            <div className="w-24 h-24 min-w-[96px]">
-              <label className="w-full h-full block">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleUpload}
-                  className="hidden"
-                />
-                <div className="w-full h-full cursor-pointer p-2 border border-dashed border-white text-xs flex items-center justify-center hover:bg-white/5 transition-all duration-150">
-                  Upload
-                </div>
-              </label>
+              {customSticker && (
+                <OptionBox
+                  isSelected={selectedOptions[activeSectionName] === customSticker}
+                  onClick={() => {
+                    setSelectedOptions((prev) => ({
+                      ...prev,
+                      [activeSectionName]: customSticker,
+                    }));
+                    updateModel(activeSectionName, customSticker);
+                  }}
+                >
+                  <img src={customSticker} alt="custom" className="w-full h-full object-cover" />
+                </OptionBox>
+              )}
+
+              {/* UPLOAD */}
+              <div className="w-24 h-24 min-w-[96px]">
+                <label className="w-full h-full block">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleUpload}
+                    className="hidden"
+                  />
+                  <div className="w-full h-full cursor-pointer p-2 border border-dashed border-white/40 text-xs flex items-center justify-center hover:bg-white/5">
+                    Upload
+                  </div>
+                </label>
+              </div>
+
             </div>
 
-            {customSticker && (
-              <OptionBox
-                isSelected={selectedOptions[activeSectionName] === customSticker}
-                onClick={() => {
-                  setSelectedOptions((prev) => ({
-                    ...prev,
-                    [activeSectionName]: customSticker,
-                  }));
-                  updateModel(activeSectionName, customSticker);
-                }}
-              >
-                <img
-                  src={customSticker}
-                  alt="custom"
-                  className="w-full h-full object-cover"
-                />
-              </OptionBox>
-            )}
-          </>
+            {/* Controls */}
+            <div className="flex flex-col gap-4 min-w-[180px]">
+
+              {/* Scale */}
+              <div>
+                <div className="flex flex-col gap-1 w-full overflow-hidden">
+                  <span className="text-xs text-right text-white/70 leading-none whitespace-nowrap">Scale ({stickerSize})</span>
+                  <input
+                    type="range"
+                    min="0.2"
+                    max="3"
+                    step="0.05"
+                    value={stickerSize}
+                    onChange={(e) => {
+                      const v = parseFloat(e.target.value);
+                      setStickerSizes(prev => ({
+                        ...prev,
+                        [activeSectionName]: v
+                      }));
+                      updateSticker(activeSectionName, "sticker-size");
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Position */}
+              <div>
+                <div className="flex flex-col gap-1 w-full overflow-hidden">
+                  <span className="text-xs text-right text-white/70 leading-none whitespace-nowrap">Position ({stickerPosition})</span>
+                  <input
+                    type="range"
+                    min="-1"
+                    max="1"
+                    step="0.01"
+                    value={stickerPosition}
+                    onChange={(e) => {
+                      const v = parseFloat(e.target.value);
+                      setStickerPositions(prev => ({
+                        ...prev,
+                        [activeSectionName]: v
+                      }));
+                      updateSticker(activeSectionName, "sticker-position");
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
         )}
       </div>
-
-      {/*activeSection.type === "sticker" && (
-        <div className="mt-4 flex flex-col gap-2">
-          <input
-            type="range"
-            min="0.5"
-            max="3"
-            step="0.1"
-            value={stickerSize}
-            onChange={(e) => {
-              const v = parseFloat(e.target.value);
-              setStickerSize(v);
-              if (selectedOption) updateModel("sticker", selectedOption);
-            }}
-            className="w-40"
-          />
-          <div className="text-xs text-white/70">Size: {stickerSize}x</div>
-        </div>
-      )*/}
     </div>
   );
 }

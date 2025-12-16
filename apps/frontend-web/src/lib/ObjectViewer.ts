@@ -209,6 +209,38 @@ export default class ObjectViewer {
     );
   }
 
+  public resizeTextureTiling(partName: string, size: number) {
+    if (!this.model) return;
+
+    const mesh = this.model.getObjectByName(partName);
+    if (!(mesh instanceof THREE.Mesh)) {
+      console.warn(`ObjectViewer: No mesh is named as ${partName}`);
+      return;
+    }
+
+    const mat = mesh.material as THREE.MeshStandardMaterial;
+    if (mat.map) {
+      mat.map.repeat.set(size, size);
+      mat.needsUpdate = true;
+    }
+  }
+
+  public moveTextureOffset(partName: string, offsetX: number = 0, offsetY: number = 0) {
+    if (!this.model) return;
+
+    const mesh = this.model.getObjectByName(partName);
+    if (!(mesh instanceof THREE.Mesh)) {
+      console.warn(`ObjectViewer: No mesh is named as ${partName}`);
+      return;
+    }
+
+    const mat = mesh.material as THREE.MeshStandardMaterial;
+    if (mat.map) {
+      mat.map.offset.set(offsetX, offsetY);
+      mat.needsUpdate = true;
+    }
+  }
+
   public onCanvasResize() {
     this.camera.aspect =
       this.container.clientWidth / this.container.clientHeight;

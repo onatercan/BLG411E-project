@@ -57,6 +57,14 @@ export default function ObjectViewerWrapper({
           case "sticker":
             viewerRef.current.applyTextureByUrl(config.partName, config.value, true);
             break;
+
+          case "sticker-size":
+            viewerRef.current.resizeTextureTiling(config.partName, Number(config.value));
+            break;
+
+          case "sticker-position":
+            viewerRef.current.moveTextureOffset(config.partName, Number(config.value));
+            break;
         }
       }
     }
