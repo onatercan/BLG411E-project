@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 class TextureDetails {
+  partName!: string;
   name!: string;
   transparent?: boolean;
   wrap?: boolean;
@@ -10,9 +11,9 @@ class TextureDetails {
   offset?: number[];
 }
 
-class CustomizationDetails {
+export class CustomizationDetails {
   name!: string;
-  colors!: string[];
+  colors!: {partName: string, value: string}[];
   textures?: (TextureDetails | null)[];
 
   static async tryGet(name: string) {
@@ -33,7 +34,6 @@ class CustomizationDetails {
 export interface ObjectViewerOptions {
   modelName: string;
   scale?: number;
-  customization?: CustomizationDetails;
 }
 
 export default class ObjectViewer {
@@ -47,11 +47,13 @@ export default class ObjectViewer {
   renderer!: THREE.WebGLRenderer;
   controls!: OrbitControls;
   animationId?: number;
-
+  
   model!: THREE.Object3D;
   lightDirectional!: THREE.DirectionalLight;
   lightAmbient!: THREE.AmbientLight;
   gridHelper!: THREE.GridHelper;
+
+  textureLoader: THREE.TextureLoader = new THREE.TextureLoader();
 
   constructor(container: HTMLElement, options: ObjectViewerOptions) {
     this.container = container;
@@ -59,7 +61,6 @@ export default class ObjectViewer {
     this.modelName = options.modelName;
 
     if (options.scale) this.scale = options.scale;
-    if (options.customization) this.customizationDetails = options.customization;
 
     this.init();
   }
@@ -137,13 +138,12 @@ export default class ObjectViewer {
         })
 
         // set colors and textures
-        this.customizationDetails?.colors?.forEach((color, i) => this.applyColor(i, color));
+        this.customizationDetails?.colors?.forEach((color, i) => this.applyColor(color.partName, color.value));
 
-        const textureLoader = new THREE.TextureLoader();
         this.customizationDetails?.textures?.forEach((textureDetails, i) => {
           if (textureDetails == null) return;
 
-          textureLoader.load(`textures/${textureDetails.name}.png`,
+          this.textureLoader.load(`textures/${textureDetails.name}.png`,
             (texture) => {
               
               // update tiling and offset
@@ -156,7 +156,7 @@ export default class ObjectViewer {
               texture.wrapT = wrappingType;
               texture.needsUpdate = true;
 
-              this.applyTexture(i, texture, textureDetails.transparent ?? false);
+              this.applyTexture(textureDetails.partName, texture, textureDetails.transparent ?? false);
             }
           );
         });
@@ -184,10 +184,10 @@ export default class ObjectViewer {
   }
 
   // Applies color to the mesh
-  private applyColor(partIndex: number, color: string) {
-    const mesh = this.model.getObjectByName(`mesh_${partIndex}`);
+  public applyColor(partName: string, color: string) {
+    const mesh = this.model.getObjectByName(partName);
     if (!(mesh instanceof THREE.Mesh)) {
-      console.warn(`ObjectViewer: No mesh is named as mesh_${partIndex}`);
+      console.warn(`ObjectViewer: No mesh is named as ${partName}`);
       return;
     }
 
@@ -195,27 +195,11 @@ export default class ObjectViewer {
     mat.color.set(color);
   }
 
-  // Applies color to the mesh and saves it into the details
-  public updateColor(partIndex: number, color: string) {
-    if (!this.customizationDetails) {
-      console.warn("ObjectViewer: CustomizationDetails are missing!");
-      return;
-    }
-
-    if (!this.customizationDetails.colors || this.customizationDetails.colors.length <= partIndex) {
-      console.warn(`ObjectViewer: Schema doesn't have color ${partIndex} specified for ${this.customizationDetails.name}`);
-      return;
-    }
-
-    this.customizationDetails.colors[partIndex] = color;
-    this.applyColor(partIndex, color);
-  }
-
   // Applies texture to the mesh
-  private applyTexture(partIndex: number, texture: THREE.Texture, isTransparent: boolean) {
-    const mesh = this.model.getObjectByName(`mesh_${partIndex}`);
+  public applyTexture(partName: string, texture: THREE.Texture, isTransparent: boolean) {
+    const mesh = this.model.getObjectByName(partName);
     if (!(mesh instanceof THREE.Mesh)) {
-      console.warn(`ObjectViewer: No mesh is named as mesh_${partIndex}`);
+      console.warn(`ObjectViewer: No mesh is named as ${partName}`);
       return;
     }
 
@@ -223,6 +207,14 @@ export default class ObjectViewer {
     mat.map = texture;
     mat.transparent = isTransparent;
     mat.needsUpdate = true;
+  }
+
+  public applyTextureByUrl(partName: string, url: string, isTransparent: boolean = false) {
+    this.textureLoader.load(url,
+      (texture) => {
+        this.applyTexture(partName, texture, isTransparent);
+      }
+    );
   }
 
   public onWindowResize() {

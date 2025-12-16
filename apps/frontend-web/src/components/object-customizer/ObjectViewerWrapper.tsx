@@ -1,11 +1,15 @@
-"use client";
-
 import React, { useRef, useEffect } from "react";
-import ObjectViewer, { ObjectViewerOptions } from "../lib/ObjectViewer";
+import ObjectViewer from "@/lib/ObjectViewer";
+import { CustomizationConfig } from "./ConfigType";
 
 export default function ObjectViewerWrapper({
-  modelName, scale, customization
-}: ObjectViewerOptions) {
+  modelName, scale, config
+}: {
+  modelName: string,
+  scale?: number,
+  config?: CustomizationConfig
+}
+) {
   // containerRef will hold the div element
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -16,7 +20,7 @@ export default function ObjectViewerWrapper({
   useEffect(() => {
     if (containerRef.current) {
       viewerRef.current = new ObjectViewer(containerRef.current, {
-        modelName, scale, customization
+        modelName, scale
       });
     }
 
@@ -34,12 +38,24 @@ export default function ObjectViewerWrapper({
     }
   }, [scale])
 
-  // handle customization update
+  // handle customization configurations
   useEffect(() => {
     if (viewerRef.current) {
-      // TODO: Handle customization changes
+      switch (config?.type) {
+        case "color":
+          viewerRef.current.applyColor(config.partName, config.value);
+          break;
+
+        case "texture":
+          viewerRef.current.applyTextureByUrl(config.partName, config.value); 
+          break;
+
+        case "sticker":
+          viewerRef.current.applyTextureByUrl(config.partName, config.value, true);
+          break;     
+      }
     }
-  }, [customization])
+  }, [config])
 
   // handle window resize
   useEffect(() => {
