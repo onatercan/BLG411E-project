@@ -3,10 +3,12 @@ import ObjectViewer from "@/lib/ObjectViewer";
 import { CustomizationConfig } from "./ConfigType";
 
 export default function ObjectViewerWrapper({
-  modelName, scale, config
+  modelName, scale, autoRotate, autoRotateSpeed, config
 }: {
   modelName: string,
   scale?: number,
+  autoRotate?: boolean,
+  autoRotateSpeed?: number,
   config?: CustomizationConfig
 }
 ) {
@@ -20,7 +22,7 @@ export default function ObjectViewerWrapper({
   useEffect(() => {
     if (containerRef.current) {
       viewerRef.current = new ObjectViewer(containerRef.current, {
-        modelName, scale
+        modelName, scale, autoRotate, autoRotateSpeed
       });
     }
 
