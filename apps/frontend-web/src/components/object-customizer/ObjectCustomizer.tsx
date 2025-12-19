@@ -12,6 +12,7 @@ export default function ObjectCustomizer({
     autoRotate?: boolean,
     autoRotateSpeed?: number
 }) {
+    // config only used for latest changes
     const [config, setConfig] = useState<CustomizationConfig[]>([]);
 
     return (
@@ -19,7 +20,7 @@ export default function ObjectCustomizer({
             <div style={{ flex: 1, minHeight: 0 }}>
                 <ObjectViewerWrapper modelName={name} configs={config} autoRotate={autoRotate} autoRotateSpeed={autoRotateSpeed} />
             </div>
-            <CustomizationEditor paletteName={name} configs={config} onChange={setConfig} />
+            <CustomizationEditor paletteName={name} onChange={setConfig} />
         </div>
     );
 }

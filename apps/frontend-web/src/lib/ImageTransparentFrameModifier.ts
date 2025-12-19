@@ -5,15 +5,6 @@ export default async function ModifyImageFrameToTransparent(imageUrl: string): P
 
     await img.decode();
 
-    console.log("Modifying image frame to transparent:", imageUrl);
-
-    /*await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve();
-        img.onerror = () => reject(new Error("Failed to load image"));
-    });
-*/
-    console.log("Image loaded:", img.width, img.height);
-
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
     if (!ctx) {
@@ -29,8 +20,6 @@ export default async function ModifyImageFrameToTransparent(imageUrl: string): P
     const data = imgData.data;
     const w = img.width;
     const h = img.height;
-
-    console.log("IMG DATA ", data);
 
     // force 1px transparent border
     for (let x = 0; x < w; x++) {

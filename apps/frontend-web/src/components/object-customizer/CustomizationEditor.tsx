@@ -12,11 +12,9 @@ export type SectionsMap = Record<string, SectionConfig>;
 
 export default function CustomizationEditor({
   paletteName,
-  configs,
   onChange,
 }: {
   paletteName: string;
-  configs: CustomizationConfig[];
   onChange: (configs: CustomizationConfig[]) => void;
 }) {
   const [sections, setSections] = useState<SectionsMap | null>(null);
