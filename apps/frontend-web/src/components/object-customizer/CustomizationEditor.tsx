@@ -1,6 +1,6 @@
 import React, { useState, useEffect, ReactNode } from "react";
 import { CustomizationConfig } from "./ConfigType";
-import ModifyImageFrameToTransparent from "@/lib/ImageTransparentFrameModifier";
+import { AdjustImageFrame } from "@/lib/ImageFrameUtils";
 
 export type SectionConfig = {
   type: "color" | "texture" | "sticker";
@@ -79,15 +79,15 @@ export default function CustomizationEditor({
   // cleanup blob urls on unmount
   useEffect(() => {
     return () => {
-          Object.values(customStickers).forEach((sticker) => {
-      if (sticker.startsWith("blob:")) {
-        try {
-          URL.revokeObjectURL(sticker);
-        } catch { 
+      Object.values(customStickers).forEach((sticker) => {
+        if (sticker.startsWith("blob:")) {
+          try {
+            URL.revokeObjectURL(sticker);
+          } catch {
 
+          }
         }
-      }
-    });
+      });
     };
   }, []);
 
@@ -131,7 +131,7 @@ export default function CustomizationEditor({
       } catch { }
     }
 
-    ModifyImageFrameToTransparent(URL.createObjectURL(file)).then((url) => {
+    AdjustImageFrame(URL.createObjectURL(file)).then((url) => {
       setCustomStickers((prev) => {
         const newStickers = { ...prev };
         newStickers[activeSectionName] = url;
