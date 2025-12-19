@@ -23,7 +23,7 @@ export default function CustomizationEditor({
   // keep selection PER SECTION
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
 
-  const [customSticker, setCustomSticker] = useState<string | null>(null);
+  const [customStickers, setCustomStickers] = useState<Record<string, string>>({});
   const [stickerSizes, setStickerSizes] = useState<Record<string, number>>({});
   const [stickerPositions, setStickerPositions] = useState<Record<string, number>>({});
 
@@ -49,7 +49,7 @@ export default function CustomizationEditor({
     };
   }, [paletteName]);
 
-  // --- initialize selections + call update for each section ---
+  // initialize selections + call update for each section
   useEffect(() => {
     if (!sections) return;
 
@@ -76,16 +76,20 @@ export default function CustomizationEditor({
     setActiveSection(Object.keys(sections)[0] ?? null);
   }, [sections]);
 
-  // --- cleanup blob urls ---
+  // cleanup blob urls on unmount
   useEffect(() => {
     return () => {
-      if (customSticker?.startsWith("blob:")) {
+          Object.values(customStickers).forEach((sticker) => {
+      if (sticker.startsWith("blob:")) {
         try {
-          URL.revokeObjectURL(customSticker);
-        } catch { }
+          URL.revokeObjectURL(sticker);
+        } catch { 
+
+        }
       }
+    });
     };
-  }, [customSticker]);
+  }, []);
 
   if (!sections || !activeSectionName) {
     return <div>Customization Options are Loading...</div>;
@@ -120,14 +124,19 @@ export default function CustomizationEditor({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (customSticker?.startsWith("blob:")) {
+    const prevSticker = customStickers[activeSectionName];
+    if (prevSticker && prevSticker.startsWith("blob:")) {
       try {
-        URL.revokeObjectURL(customSticker);
+        URL.revokeObjectURL(prevSticker);
       } catch { }
     }
 
     ModifyImageFrameToTransparent(URL.createObjectURL(file)).then((url) => {
-      setCustomSticker(url);
+      setCustomStickers((prev) => {
+        const newStickers = { ...prev };
+        newStickers[activeSectionName] = url;
+        return newStickers;
+      });
 
       setSelectedOptions((prev) => ({
         ...prev,
@@ -231,18 +240,18 @@ export default function CustomizationEditor({
                 </OptionBox>
               ))}
 
-              {customSticker && (
+              {customStickers[activeSectionName] && (
                 <OptionBox
-                  isSelected={selectedOptions[activeSectionName] === customSticker}
+                  isSelected={selectedOptions[activeSectionName] === customStickers[activeSectionName]}
                   onClick={() => {
                     setSelectedOptions((prev) => ({
                       ...prev,
-                      [activeSectionName]: customSticker,
+                      [activeSectionName]: customStickers[activeSectionName],
                     }));
-                    updateModel(activeSectionName, customSticker);
+                    updateModel(activeSectionName, customStickers[activeSectionName]);
                   }}
                 >
-                  <img src={customSticker} alt="custom" className="w-full h-full object-cover" />
+                  <img src={customStickers[activeSectionName]} alt="custom" className="w-full h-full object-cover" />
                 </OptionBox>
               )}
 
