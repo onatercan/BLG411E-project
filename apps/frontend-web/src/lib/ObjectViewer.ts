@@ -229,6 +229,15 @@ export default class ObjectViewer {
         this.applyTexture(partName, texture, isTransparent);
       }
     );
+
+    // unload previous texture if any
+    const mesh = this.model?.getObjectByName(partName);
+    if (mesh instanceof THREE.Mesh) {
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      if (mat.map) {
+        mat.map.dispose();
+      }
+    }
   }
 
   public resizeTextureTiling(partName: string, size: number) {
