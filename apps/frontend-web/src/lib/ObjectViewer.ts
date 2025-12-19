@@ -17,6 +17,9 @@ export default class ObjectViewer {
   autoRotate = false;
   autoRotateSpeed = 1;
 
+  // stores absolute transform values for textures (not relative tiling/offset)
+  textureTransforms: Record<string, { size: number, offset: number }> = {};
+
   // to cache initial configs before the model is loaded
   cachedColorConfigs: Record<string, string> = {};
   cachedTextureConfigs: Record<string, { texture: THREE.Texture, transparent: boolean }> = {};
@@ -171,7 +174,7 @@ export default class ObjectViewer {
     this.animationId = requestAnimationFrame(this.animate);
     this.controls.update();
 
-    const skyBoxMaterial = this.skybox.material as THREE.MeshBasicMaterial; 
+    const skyBoxMaterial = this.skybox.material as THREE.MeshBasicMaterial;
     skyBoxMaterial.color.offsetHSL(0.0001, 0, 0);
 
     this.renderer.render(this.scene, this.camera);
@@ -240,23 +243,21 @@ export default class ObjectViewer {
     }
   }
 
-  public resizeTextureTiling(partName: string, size: number) {
-    if (!this.model) return;
-
-    const mesh = this.model.getObjectByName(partName);
-    if (!(mesh instanceof THREE.Mesh)) {
-      console.warn(`ObjectViewer: No mesh is named as ${partName}`);
-      return;
-    }
-
+  private updateTextureTilingAndOffset(mesh: THREE.Mesh) {
     const mat = mesh.material as THREE.MeshStandardMaterial;
-    if (mat.map) {
-      mat.map.repeat.set(size, size);
-      mat.needsUpdate = true;
-    }
+    const transform = this.textureTransforms[mesh.name];
+    if (!(mat.map && transform)) return;
+
+    const size = 1 / transform.size;
+    const offsetX = 0.5 - 0.5 * size - transform.offset * size;
+    const offsetY = 0.5 - 0.5 * size;
+
+    mat.map.repeat.set(size, size);
+    mat.map.offset.set(offsetX, offsetY);
+    mat.needsUpdate = true;
   }
 
-  public moveTextureOffset(partName: string, offsetX: number = 0, offsetY: number = 0) {
+  public setTextureSize(partName: string, size: number) {
     if (!this.model) return;
 
     const mesh = this.model.getObjectByName(partName);
@@ -265,11 +266,25 @@ export default class ObjectViewer {
       return;
     }
 
-    const mat = mesh.material as THREE.MeshStandardMaterial;
-    if (mat.map) {
-      mat.map.offset.set(offsetX, offsetY);
-      mat.needsUpdate = true;
+    this.textureTransforms[partName] = this.textureTransforms[partName] || { size: 1, offset: 0 };
+    this.textureTransforms[partName].size = size;
+
+    this.updateTextureTilingAndOffset(mesh);
+  }
+
+  public setTextureOffset(partName: string, offset: number) {
+    if (!this.model) return;
+
+    const mesh = this.model.getObjectByName(partName);
+    if (!(mesh instanceof THREE.Mesh)) {
+      console.warn(`ObjectViewer: No mesh is named as ${partName}`);
+      return;
     }
+
+    this.textureTransforms[partName] = this.textureTransforms[partName] || { size: 1, offset: 0 };
+    this.textureTransforms[partName].offset = offset;
+
+    this.updateTextureTilingAndOffset(mesh);
   }
 
   public onCanvasResize() {

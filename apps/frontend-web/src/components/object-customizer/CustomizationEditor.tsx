@@ -110,7 +110,7 @@ export default function CustomizationEditor({
   };
 
   const updateSticker = (section: string, type: ("sticker-size" | "sticker-position")): void => {
-    let adjustedValue = type === "sticker-size" ? 1 / stickerSize : -stickerPosition;
+    let adjustedValue = type === "sticker-size" ? stickerSize : stickerPosition;
 
     onChange([{
       partName: section,

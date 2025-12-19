@@ -59,11 +59,11 @@ export default function ObjectViewerWrapper({
             break;
 
           case "sticker-size":
-            viewerRef.current.resizeTextureTiling(config.partName, Number(config.value));
+            viewerRef.current.setTextureSize(config.partName, Number(config.value));
             break;
 
           case "sticker-position":
-            viewerRef.current.moveTextureOffset(config.partName, Number(config.value));
+            viewerRef.current.setTextureOffset(config.partName, Number(config.value));
             break;
         }
       }
