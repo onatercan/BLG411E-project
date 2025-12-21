@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useWishlist } from "../../contexts/WishlistContext";
+import { Heart } from "lucide-react";
 
 export default function WishlistButton({ productId }: { productId: string }) {
   const { wishlist, addToWishlist, removeFromWishlist } = useWishlist();
@@ -11,10 +12,13 @@ export default function WishlistButton({ productId }: { productId: string }) {
     <button
       aria-label={inList ? "Remove from wishlist" : "Add to wishlist"}
       onClick={() => (inList ? removeFromWishlist(productId) : addToWishlist(productId))}
-      className={`rounded px-3 py-2 text-sm border transition
-        ${inList ? "bg-red-500 text-white border-red-500" : "bg-white text-gray-800 hover:bg-gray-50"}`}
+      className={`rounded-none px-4 py-3 text-sm font-mono uppercase tracking-widest border-2 transition-colors flex items-center gap-2
+        ${inList 
+          ? "bg-foreground text-background border-foreground hover:bg-background hover:text-foreground" 
+          : "bg-background text-foreground border-foreground hover:bg-foreground hover:text-background"}`}
     >
-      {inList ? "Remove from Wishlist" : "Add to Wishlist"}
+      <Heart className={`w-4 h-4 ${inList ? "fill-background" : ""}`} />
+      {inList ? "Remove" : "Add"}
     </button>
   );
 }
