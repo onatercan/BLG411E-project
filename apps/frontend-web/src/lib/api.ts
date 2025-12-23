@@ -11,7 +11,7 @@ import {
   Review,
   CreateReviewRequest,
 } from "@shared/products";
-import { Order } from "@shared/orders";
+import { Order, UpdateOrderStatusRequest } from "@shared/orders";
 import {
   Address,
   CreateAddressRequest,
@@ -22,7 +22,7 @@ import {
   CreatePaymentMethodRequest,
   UpdatePaymentMethodRequest,
 } from "@shared/payment-methods";
-import { Raffle } from "@shared/raffles";
+import { Raffle, CreateRaffleRequest, UpdateRaffleRequest } from "@shared/raffles";
 
 const BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
 if (!BASE_URL) {
@@ -257,6 +257,61 @@ export const api = {
           }
         );
         return handleResponse<{ orders: any[] }>(response);
+      },
+      async getById(id: string): Promise<{ order: Order }> {
+        const response = await fetch(`${BASE_URL}/orders/${id}`, {
+          method: "GET",
+          credentials: "include",
+        });
+        return handleResponse<{ order: Order }>(response);
+      },
+      async updateStatus(
+        id: string,
+        data: UpdateOrderStatusRequest
+      ): Promise<{ order: Order }> {
+        const response = await fetch(`${BASE_URL}/orders/${id}/status`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify(data),
+        });
+        return handleResponse<{ order: Order }>(response);
+      },
+    },
+    raffles: {
+      async create(data: CreateRaffleRequest): Promise<{ raffle: Raffle }> {
+        const response = await fetch(`${BASE_URL}/admin/raffles`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify(data),
+        });
+        return handleResponse<{ raffle: Raffle }>(response);
+      },
+      async update(
+        id: string,
+        data: UpdateRaffleRequest
+      ): Promise<{ raffle: Raffle }> {
+        const response = await fetch(`${BASE_URL}/admin/raffles/${id}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify(data),
+        });
+        return handleResponse<{ raffle: Raffle }>(response);
+      },
+      async delete(id: string): Promise<{ message: string }> {
+        const response = await fetch(`${BASE_URL}/admin/raffles/${id}`, {
+          method: "DELETE",
+          credentials: "include",
+        });
+        return handleResponse<{ message: string }>(response);
       },
     },
   },
