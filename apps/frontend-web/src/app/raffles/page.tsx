@@ -29,11 +29,11 @@ import {
 } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/auth-context";
 
-import Shoe1 from "@/assets/Shoe1.png";
-import Shoe2 from "@/assets/Shoe2.png";
-import Shoe3 from "@/assets/Shoe3.png";
-import MeetupImage from "@/assets/meetup.jpg";
-import PartyImage from "@/assets/party.jpg";
+import Shoe4 from "@/assets/Shoe4.png";
+import Shoe5 from "@/assets/Shoe5.png";
+import Shoe6 from "@/assets/Shoe6.png";
+import Shoe7 from "@/assets/Shoe7.png";
+import Shoe8 from "@/assets/Shoe8.png";
 
 const sneakerRaffles = [
   {
@@ -41,10 +41,11 @@ const sneakerRaffles = [
     name: "Nike Air Jordan 1 Retro High OG",
     brand: "Nike",
     model: "Air Jordan 1",
+    releaseAt: "2026-02-29T17:00:00.000Z",
     releaseDate: "Feb 29, 2026 – 09:00 PST",
     description:
       "Classic silhouette with premium leather construction. Limited release.",
-    image: Shoe1,
+    image: Shoe4,
     entryPrice: 180,
     xpReward: 50,
     requiredLevel: "Hobbyist",
@@ -54,10 +55,11 @@ const sneakerRaffles = [
     name: "Adidas Yeezy Boost 350 V2",
     brand: "Adidas",
     model: "Yeezy Boost 350 V2",
+    releaseAt: "2026-03-15T15:00:00.000Z",
     releaseDate: "Mar 15, 2026 – 10:00 EST",
     description:
       "Ultra-comfortable primeknit upper with responsive Boost midsole.",
-    image: Shoe2,
+    image: Shoe5,
     entryPrice: 220,
     xpReward: 75,
     requiredLevel: "Enthusiast",
@@ -67,12 +69,41 @@ const sneakerRaffles = [
     name: "Nike Dunk Low Retro",
     brand: "Nike",
     model: "Dunk Low",
+    releaseAt: "2026-03-28T20:00:00.000Z",
     releaseDate: "Mar 28, 2026 – 12:00 PST",
     description:
       "Timeless design meets modern comfort. Perfect for everyday wear.",
-    image: Shoe3,
+    image: Shoe6,
     entryPrice: 120,
     xpReward: 50,
+    requiredLevel: "Hobbyist",
+  },
+  {
+    id: "raffle-prev-1",
+    name: "Nike Air Max 97 'Silver Bullet'",
+    brand: "Nike",
+    model: "Air Max 97",
+    status: "ended",
+    releaseAt: "2025-10-05T16:00:00.000Z",
+    releaseDate: "Oct 05, 2025 – 09:00 PST",
+    description: "A retro icon. This raffle has ended.",
+    image: Shoe7,
+    entryPrice: 190,
+    xpReward: 40,
+    requiredLevel: "Hobbyist",
+  },
+  {
+    id: "raffle-prev-2",
+    name: "Adidas Samba OG 'Black/White'",
+    brand: "Adidas",
+    model: "Samba OG",
+    status: "ended",
+    releaseAt: "2025-11-20T15:00:00.000Z",
+    releaseDate: "Nov 20, 2025 – 10:00 EST",
+    description: "Classic terrace staple. This raffle has ended.",
+    image: Shoe8,
+    entryPrice: 110,
+    xpReward: 25,
     requiredLevel: "Hobbyist",
   },
 ];
@@ -82,10 +113,12 @@ const eventRaffles = [
     id: "event-1",
     title: "Sneakerhead Meetup",
     location: "Brooklyn Warehouse 212",
+    eventAt: "2026-03-01T18:00:00.000Z",
     date: "Mar 01, 2026",
     description:
       "Connect with fellow collectors, trade stories, and discover rare finds.",
-    image: MeetupImage,
+    image:
+      "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1600&q=80",
     entryPrice: 15,
     capacity: 120,
     xpReward: 100,
@@ -95,16 +128,64 @@ const eventRaffles = [
     id: "event-2",
     title: "DJ Party & Sneaker Showcase",
     location: "Kadıköy Ferry Terminal",
+    eventAt: "2026-03-20T18:00:00.000Z",
     date: "Mar 20, 2026",
     description:
       "Night of music, exclusive drops, and streetwear culture celebration.",
-    image: PartyImage,
+    image:
+      "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1600&q=80",
     entryPrice: 40,
     capacity: 300,
     xpReward: 150,
     requiredLevel: "Enthusiast",
   },
+  {
+    id: "event-prev-1",
+    title: "Archive Pop-Up & Trade Night",
+    location: "Shoreditch Gallery",
+    status: "ended",
+    eventAt: "2025-09-12T18:00:00.000Z",
+    date: "Sep 12, 2025",
+    description: "A past community pop-up focused on vintage pairs and trades.",
+    image:
+      "https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=1600&q=80",
+    entryPrice: 20,
+    capacity: 180,
+    xpReward: 120,
+    requiredLevel: "Hobbyist",
+  },
+  {
+    id: "event-prev-2",
+    title: "Collectors Breakfast Meetup",
+    location: "Berlin Mitte Café",
+    status: "ended",
+    eventAt: "2025-12-01T09:00:00.000Z",
+    date: "Dec 01, 2025",
+    description: "Coffee, stories, and a small showcase of rare finds.",
+    image:
+      "https://images.unsplash.com/photo-1529333166437-7750a6dd5a70?auto=format&fit=crop&w=1600&q=80",
+    entryPrice: 10,
+    capacity: 80,
+    xpReward: 80,
+    requiredLevel: "Hobbyist",
+  },
 ];
+
+function toMs(dateLike: string | undefined) {
+  if (!dateLike) return null;
+  const ms = Date.parse(dateLike);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function isPreviousHybrid(
+  status: string | undefined,
+  dateIso: string | undefined
+) {
+  if (status === "ended") return true;
+  const ms = toMs(dateIso);
+  if (ms === null) return false;
+  return ms < Date.now();
+}
 
 function OnboardingDialog({
   open,
@@ -260,6 +341,9 @@ const levels = [
 export default function RafflesPage() {
   const { user } = useAuth();
   const [showOnboarding, setShowOnboarding] = useState(true);
+  const [timeFilter, setTimeFilter] = useState<"upcoming" | "previous">(
+    "upcoming"
+  );
   const [activeRaffle, setActiveRaffle] = useState<
     (typeof sneakerRaffles)[0] | null
   >(null);
@@ -296,6 +380,46 @@ export default function RafflesPage() {
     }
   }, []);
 
+  const filteredSneakerRaffles = useMemo(() => {
+    const withMeta = sneakerRaffles.map((r) => ({
+      ...r,
+      __isPrevious: isPreviousHybrid(
+        (r as any).status,
+        (r as any).releaseAt
+      ),
+      __ms: toMs((r as any).releaseAt) ?? Number.POSITIVE_INFINITY,
+    }));
+
+    const filtered = withMeta.filter((r) =>
+      timeFilter === "previous" ? r.__isPrevious : !r.__isPrevious
+    );
+
+    filtered.sort((a, b) => {
+      // upcoming: soonest first; previous: most recent first
+      return timeFilter === "previous" ? b.__ms - a.__ms : a.__ms - b.__ms;
+    });
+
+    return filtered;
+  }, [timeFilter]);
+
+  const filteredEventRaffles = useMemo(() => {
+    const withMeta = eventRaffles.map((e) => ({
+      ...e,
+      __isPrevious: isPreviousHybrid((e as any).status, (e as any).eventAt),
+      __ms: toMs((e as any).eventAt) ?? Number.POSITIVE_INFINITY,
+    }));
+
+    const filtered = withMeta.filter((e) =>
+      timeFilter === "previous" ? e.__isPrevious : !e.__isPrevious
+    );
+
+    filtered.sort((a, b) => {
+      return timeFilter === "previous" ? b.__ms - a.__ms : a.__ms - b.__ms;
+    });
+
+    return filtered;
+  }, [timeFilter]);
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="container mx-auto px-4 py-12 space-y-16">
@@ -312,6 +436,33 @@ export default function RafflesPage() {
               Enter raffles for a chance to purchase exclusive sneakers and
               attend events. Each entry earns you XP and brings you closer to
               unlocking exclusive opportunities.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
+            <div className="flex items-center gap-2 border border-border">
+              <Button
+                type="button"
+                variant={timeFilter === "upcoming" ? "default" : "outline"}
+                className="rounded-none uppercase tracking-wider"
+                onClick={() => setTimeFilter("upcoming")}
+              >
+                Upcoming
+              </Button>
+              <Button
+                type="button"
+                variant={timeFilter === "previous" ? "default" : "outline"}
+                className="rounded-none uppercase tracking-wider"
+                onClick={() => setTimeFilter("previous")}
+              >
+                Previous
+              </Button>
+            </div>
+            <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground">
+              Showing{" "}
+              <span className="text-foreground font-bold">
+                {timeFilter === "previous" ? "previous" : "upcoming"}
+              </span>{" "}
+              items
             </p>
           </div>
           {user && (
@@ -375,11 +526,13 @@ export default function RafflesPage() {
             <div className="flex items-center gap-3 border-b-2 border-border pb-4">
               <Flame className="h-6 w-6 text-error" aria-hidden />
               <h2 className="text-4xl font-bold uppercase tracking-tighter text-foreground">
-                Upcoming Releases
+                {timeFilter === "previous" ? "Previous Releases" : "Upcoming Releases"}
               </h2>
             </div>
             <div className="space-y-6">
-              {sneakerRaffles.map((raffle) => (
+              {filteredSneakerRaffles.map((raffle: any) => {
+                const isEnded = raffle.__isPrevious;
+                return (
                 <div
                   key={raffle.id}
                   className="border border-border bg-background group hover:border-foreground transition-colors h-60 flex"
@@ -389,8 +542,15 @@ export default function RafflesPage() {
                       src={raffle.image}
                       alt={raffle.name}
                       fill
-                      className="object-contain group-hover:scale-105 transition-transform duration-300 rotate-270"
+                      className={`object-contain group-hover:scale-105 transition-transform duration-300 rotate-270 ${
+                        isEnded ? "opacity-60" : ""
+                      }`}
                     />
+                    {isEnded && (
+                      <div className="absolute top-3 left-3 border border-border bg-background px-2 py-1 text-[10px] uppercase tracking-widest font-mono">
+                        Ended
+                      </div>
+                    )}
                   </div>
                   <div className="flex-1 flex flex-col p-6">
                     <div className="flex-1 space-y-2">
@@ -437,7 +597,7 @@ export default function RafflesPage() {
                             setRaffleModalId(raffle.id);
                           }}
                         >
-                          Enter Raffle
+                          {isEnded ? "View Details" : "Enter Raffle"}
                         </Button>
                       </DialogTrigger>
                       <DialogContent className="!max-w-[60vw] sm:!max-w-[60vw]">
@@ -446,8 +606,9 @@ export default function RafflesPage() {
                             {activeRaffle?.name ?? raffle.name}
                           </DialogTitle>
                           <DialogDescription className="uppercase tracking-wider font-mono text-xs">
-                            Enter the raffle for a chance to purchase this
-                            exclusive release at the listed price.
+                            {isEnded
+                              ? "This raffle has ended."
+                              : "Enter the raffle for a chance to purchase this exclusive release at the listed price."}
                           </DialogDescription>
                         </DialogHeader>
                         <div className="grid gap-px md:grid-cols-2 bg-border border border-border">
@@ -532,9 +693,9 @@ export default function RafflesPage() {
                               </Button>
                               <Button
                                 className="rounded-none uppercase tracking-wider"
-                                disabled={!user}
+                                disabled={!user || isEnded}
                               >
-                                Enter Raffle
+                                {isEnded ? "Raffle Ended" : "Enter Raffle"}
                               </Button>
                             </DialogFooter>
                           </div>
@@ -543,7 +704,8 @@ export default function RafflesPage() {
                     </Dialog>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -551,11 +713,13 @@ export default function RafflesPage() {
             <div className="flex items-center gap-3 border-b-2 border-border pb-4">
               <CalendarHeart className="h-6 w-6 text-info" aria-hidden />
               <h2 className="text-4xl font-bold uppercase tracking-tighter text-foreground">
-                Exclusive Events
+                {timeFilter === "previous" ? "Previous Events" : "Exclusive Events"}
               </h2>
             </div>
             <div className="space-y-6">
-              {eventRaffles.map((event) => (
+              {filteredEventRaffles.map((event: any) => {
+                const isEnded = event.__isPrevious;
+                return (
                 <div
                   key={event.id}
                   className="border border-border bg-background group hover:border-foreground transition-colors h-60 flex"
@@ -565,8 +729,15 @@ export default function RafflesPage() {
                       src={event.image}
                       alt={event.title}
                       fill
-                      className="object-cover group-hover:scale-105 transition-transform duration-300"
+                      className={`object-cover group-hover:scale-105 transition-transform duration-300 ${
+                        isEnded ? "opacity-60" : ""
+                      }`}
                     />
+                    {isEnded && (
+                      <div className="absolute top-3 left-3 border border-border bg-background px-2 py-1 text-[10px] uppercase tracking-widest font-mono">
+                        Ended
+                      </div>
+                    )}
                   </div>
                   <div className="flex-1 flex flex-col p-6">
                     <div className="flex-1 space-y-2">
@@ -612,7 +783,7 @@ export default function RafflesPage() {
                             setEventModalId(event.id);
                           }}
                         >
-                          Enter Raffle
+                          {isEnded ? "View Details" : "Enter Raffle"}
                         </Button>
                       </DialogTrigger>
                       <DialogContent className="!max-w-[60vw] sm:!max-w-[60vw]">
@@ -621,8 +792,9 @@ export default function RafflesPage() {
                             {activeEvent?.title ?? event.title}
                           </DialogTitle>
                           <DialogDescription className="uppercase tracking-wider font-mono text-xs">
-                            Enter the raffle for a chance to attend this
-                            exclusive event.
+                            {isEnded
+                              ? "This event raffle has ended."
+                              : "Enter the raffle for a chance to attend this exclusive event."}
                           </DialogDescription>
                         </DialogHeader>
                         <div className="grid gap-px md:grid-cols-2 bg-border border border-border">
@@ -725,9 +897,9 @@ export default function RafflesPage() {
                               </Button>
                               <Button
                                 className="rounded-none uppercase tracking-wider"
-                                disabled={!user}
+                                disabled={!user || isEnded}
                               >
-                                Enter Raffle
+                                {isEnded ? "Event Ended" : "Enter Raffle"}
                               </Button>
                             </DialogFooter>
                           </div>
@@ -736,7 +908,8 @@ export default function RafflesPage() {
                     </Dialog>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>
