@@ -22,12 +22,14 @@ import {
   CreatePaymentMethodRequest,
   UpdatePaymentMethodRequest,
 } from "@shared/payment-methods";
-import { Raffle, CreateRaffleRequest, UpdateRaffleRequest } from "@shared/raffles";
+import {
+  Raffle,
+  CreateRaffleRequest,
+  UpdateRaffleRequest,
+} from "@shared/raffles";
+import { z } from "zod";
 
-const BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
-if (!BASE_URL) {
-  throw new Error("NEXT_PUBLIC_BACKEND_URL is not set");
-}
+const BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://127.0.0.1:8080";
 
 class ApiError extends Error {
   constructor(message: string, public status: number, public response?: any) {
@@ -49,6 +51,50 @@ async function handleResponse<T>(response: Response): Promise<T> {
   }
   return response.json();
 }
+
+//#region hamza: move to shared
+export enum OrderStatus {
+  PENDING_PAYMENT = "PENDING_PAYMENT",
+  PAID = "PAID",
+  PROCESSING = "PROCESSING",
+  SHIPPED = "SHIPPED",
+  DELIVERED = "DELIVERED",
+  CANCELLED = "CANCELLED",
+}
+
+export const ShippingAddressSchema = z.object({
+  street: z.string(),
+  city: z.string(),
+  state: z.string(),
+  zipCode: z.string(),
+  country: z.string(),
+});
+export type ShippingAddress = z.infer<typeof ShippingAddressSchema>;
+
+export const CheckoutItemSchema = z.object({
+  productVariantId: z.string(),
+  productName: z.string(),
+  price: z.number(),
+  quantity: z.number().int().positive(),
+});
+export type CheckoutItem = z.infer<typeof CheckoutItemSchema>;
+
+export const CreateOrderRequestSchema = z.object({
+  shippingAddress: ShippingAddressSchema,
+  items: z.array(CheckoutItemSchema).min(1),
+  totalAmount: z.number().positive(),
+});
+export type CreateOrderRequest = z.infer<typeof CreateOrderRequestSchema>;
+
+export interface OrderItem {
+  id: string;
+  orderId: string;
+  productVariantId: string;
+  productName: string;
+  quantity: number;
+  price: number;
+}
+//#endregion
 
 export const api = {
   auth: {
@@ -343,6 +389,27 @@ export const api = {
       const response = await fetch(`${BASE_URL}/orders/me/${id}`, {
         method: "GET",
         credentials: "include",
+      });
+      return handleResponse<{ order: Order }>(response);
+    },
+
+    async getById(id: string): Promise<{ order: Order }> {
+      const response = await fetch(`${BASE_URL}/orders/${id}`, {
+        method: "GET",
+        credentials: "include",
+      });
+      return handleResponse<{ order: Order }>(response);
+    },
+
+    async create(data: CreateOrderRequest): Promise<{ order: Order }> {
+      const parsed = CreateOrderRequestSchema.parse(data);
+      const response = await fetch(`${BASE_URL}/orders`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify(parsed),
       });
       return handleResponse<{ order: Order }>(response);
     },
