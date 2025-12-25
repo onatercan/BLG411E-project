@@ -43,6 +43,19 @@ export default function CustomizationEditor({
   const [stickerSizes, setStickerSizes] = useState<Record<string, number>>({});
   const [stickerPositions, setStickerPositions] = useState<Record<string, number>>({});
 
+  // state update
+  const updateChoicesState = (section: string, value: ChoiceValue) => {
+    if (!setChoicesState) return;
+
+
+    setChoicesState((prev) => ({
+      choices: {
+        ...prev.choices,
+        [section]: value,
+      },
+    }));
+  };
+
   // --- load palette ---
   useEffect(() => {
     let cancelled = false;
@@ -78,11 +91,19 @@ export default function CustomizationEditor({
       const first = section.options[0];
       initial[name] = first;
 
+      // push configs for threejs
       newConfigs.push({
         partName: name,
         type: section.type,
         value: first,
       });
+
+      // set initial choices state
+      updateChoicesState(name, section.type === "sticker" ? {
+        stickerPath: first,
+        size: 1,
+        position: 0,
+      } : first);
 
     });
 
@@ -107,17 +128,8 @@ export default function CustomizationEditor({
     };
   }, []);
 
-  // state update
-  const updateChoicesState = (section: string, value: ChoiceValue) => {
-    if (!setChoicesState) return;
 
-    setChoicesState((prev) => ({
-      choices: {
-        ...prev.choices,
-        [section]: value,
-      },
-    }));
-  };
+  // --- RENDER ---
 
   if (!sections || !activeSectionName) {
     return <div>Customization Options are Loading...</div>;
@@ -130,7 +142,7 @@ export default function CustomizationEditor({
   const stickerPosition = stickerPositions[activeSectionName] ?? 0;
 
   const updateModel = (section: string, option: string): void => {
-    
+
     // update state 
     const sectionType = sections[section].type;
     if (sectionType === "sticker") {
@@ -152,7 +164,7 @@ export default function CustomizationEditor({
   };
 
   const updateSticker = (section: string, type: ("sticker-size" | "sticker-position")): void => {
-    
+
     // update state
     const stickerPath = selectedOptions[section];
     updateChoicesState(section, {
