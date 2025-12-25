@@ -18,7 +18,7 @@ export enum UserStatus {
   INACTIVE = 'inactive',
 }
 
-@Entity('user')
+@Entity('users')
 export class User {
   @PrimaryGeneratedColumn('uuid')
   id: string;

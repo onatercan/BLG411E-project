@@ -27,4 +27,16 @@ export class UsersService {
 
     return await this.usersRepository.save(user);
   }
+
+  async findAll(
+    limit: number = 10,
+    offset: number = 0,
+  ): Promise<{ users: User[]; total: number }> {
+    const [users, total] = await this.usersRepository.findAndCount({
+      take: limit,
+      skip: offset,
+      order: { createdAt: 'DESC' },
+    });
+    return { users, total };
+  }
 }

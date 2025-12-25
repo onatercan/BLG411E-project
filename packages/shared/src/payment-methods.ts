@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from "zod";
 
 export const PaymentMethodSchema = z.object({
   id: z.string().uuid(),
@@ -26,7 +26,9 @@ export const CreatePaymentMethodRequestSchema = z.object({
   isDefault: z.boolean().optional(),
 });
 
-export type CreatePaymentMethodRequest = z.infer<typeof CreatePaymentMethodRequestSchema>;
+export type CreatePaymentMethodRequest = z.infer<
+  typeof CreatePaymentMethodRequestSchema
+>;
 
 export const UpdatePaymentMethodRequestSchema = z.object({
   type: z.string().min(1).optional(),
@@ -38,6 +40,6 @@ export const UpdatePaymentMethodRequestSchema = z.object({
   isDefault: z.boolean().optional(),
 });
 
-export type UpdatePaymentMethodRequest = z.infer<typeof UpdatePaymentMethodRequestSchema>;
-
-
+export type UpdatePaymentMethodRequest = z.infer<
+  typeof UpdatePaymentMethodRequestSchema
+>;

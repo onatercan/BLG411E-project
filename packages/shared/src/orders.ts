@@ -1,13 +1,13 @@
-import { z } from 'zod';
-import { ProductVariantSchema } from './products';
+import { z } from "zod";
+import { ProductVariantSchema } from "./products";
 
 export enum OrderStatus {
-  PENDING_PAYMENT = 'PENDING_PAYMENT',
-  PAID = 'PAID',
-  PROCESSING = 'PROCESSING',
-  SHIPPED = 'SHIPPED',
-  DELIVERED = 'DELIVERED',
-  CANCELLED = 'CANCELLED',
+  PENDING_PAYMENT = "PENDING_PAYMENT",
+  PAID = "PAID",
+  PROCESSING = "PROCESSING",
+  SHIPPED = "SHIPPED",
+  DELIVERED = "DELIVERED",
+  CANCELLED = "CANCELLED",
 }
 
 export const ShippingAddressSchema = z.object({
@@ -35,11 +35,13 @@ export type OrderItem = z.infer<typeof OrderItemSchema>;
 export const OrderSchema = z.object({
   id: z.string().uuid(),
   userId: z.string().uuid(),
-  user: z.object({
-    id: z.string().uuid(),
-    email: z.string().email(),
-    fullName: z.string().optional(),
-  }).optional(),
+  user: z
+    .object({
+      id: z.string().uuid(),
+      email: z.string().email(),
+      fullName: z.string().optional(),
+    })
+    .optional(),
   status: z.nativeEnum(OrderStatus),
   totalAmount: z.number().positive(),
   shippingAddress: ShippingAddressSchema,
@@ -54,8 +56,23 @@ export const UpdateOrderStatusRequestSchema = z.object({
   status: z.nativeEnum(OrderStatus),
 });
 
-export type UpdateOrderStatusRequest = z.infer<typeof UpdateOrderStatusRequestSchema>;
+export type UpdateOrderStatusRequest = z.infer<
+  typeof UpdateOrderStatusRequestSchema
+>;
 
+export const CheckoutItemSchema = z.object({
+  productVariantId: z.string().uuid(),
+  productName: z.string(),
+  price: z.number().positive(),
+  quantity: z.number().int().positive(),
+});
 
+export type CheckoutItem = z.infer<typeof CheckoutItemSchema>;
 
+export const CreateOrderRequestSchema = z.object({
+  shippingAddress: ShippingAddressSchema,
+  items: z.array(CheckoutItemSchema).min(1),
+  totalAmount: z.number().positive(),
+});
 
+export type CreateOrderRequest = z.infer<typeof CreateOrderRequestSchema>;
