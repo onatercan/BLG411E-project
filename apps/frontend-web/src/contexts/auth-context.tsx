@@ -9,11 +9,12 @@ import {
 } from "react";
 import { User } from "@shared/auth";
 import { api } from "@/lib/api";
+import { useRouter, usePathname } from "next/navigation";
 
 interface AuthContextType {
   user: User | null;
-  login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<User>;
+  register: (email: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
   refreshAuth: () => Promise<void>;
   isLoading: boolean;
@@ -24,6 +25,18 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (
+      !isLoading &&
+      user?.roles.includes("admin") &&
+      !pathname.startsWith("/admin")
+    ) {
+      router.push("/admin");
+    }
+  }, [user, isLoading, pathname, router]);
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -46,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const data = await api.auth.login({ email, password });
       setUser(data.user);
+      return data.user;
     } catch (error) {
       console.error("Login error:", error);
       throw error;
@@ -56,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const data = await api.auth.register({ email, password });
       setUser(data.user);
+      return data.user;
     } catch (error) {
       console.error("Registration error:", error);
       throw error;

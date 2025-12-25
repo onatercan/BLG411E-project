@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
 import { Order, OrderStatus } from '../entities/order.entity';
@@ -58,7 +62,7 @@ export class OrdersService {
     updateOrderStatusDto: UpdateOrderStatusDto,
   ): Promise<Order> {
     const order = await this.findOne(id);
-    
+
     order.status = updateOrderStatusDto.status;
     return this.orderRepository.save(order);
   }
@@ -108,13 +112,17 @@ export class OrdersService {
       where: { id: In(variantIds) },
       relations: ['product'],
     });
-    const variantsById = new Map(variants.map((variant) => [variant.id, variant]));
+    const variantsById = new Map(
+      variants.map((variant) => [variant.id, variant]),
+    );
 
     let calculatedTotal = 0;
     const orderItems: Partial<OrderItem>[] = dto.items.map((item) => {
       const variant = variantsById.get(item.productVariantId);
       if (!variant) {
-        throw new BadRequestException(`Variant ${item.productVariantId} not found`);
+        throw new BadRequestException(
+          `Variant ${item.productVariantId} not found`,
+        );
       }
       if (variant.stockQuantity < item.quantity) {
         throw new BadRequestException(`Variant ${variant.id} is out of stock`);
@@ -146,7 +154,12 @@ export class OrdersService {
     return this.dataSource.transaction(async (manager) => {
       // Decrement stock for each variant
       for (const item of dto.items) {
-        await manager.decrement(ProductVariant, { id: item.productVariantId }, 'stockQuantity', item.quantity);
+        await manager.decrement(
+          ProductVariant,
+          { id: item.productVariantId },
+          'stockQuantity',
+          item.quantity,
+        );
       }
 
       const order = manager.create(Order, {
@@ -172,7 +185,3 @@ export class OrdersService {
     });
   }
 }
-
-
-
-

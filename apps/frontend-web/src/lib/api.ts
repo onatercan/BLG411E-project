@@ -11,9 +11,25 @@ import {
   Review,
   CreateReviewRequest,
 } from "@shared/products";
+import { Order, UpdateOrderStatusRequest } from "@shared/orders";
+import {
+  Address,
+  CreateAddressRequest,
+  UpdateAddressRequest,
+} from "@shared/addresses";
+import {
+  PaymentMethod,
+  CreatePaymentMethodRequest,
+  UpdatePaymentMethodRequest,
+} from "@shared/payment-methods";
+import {
+  Raffle,
+  CreateRaffleRequest,
+  UpdateRaffleRequest,
+} from "@shared/raffles";
 import { z } from "zod";
 
-const BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://127.0.0.1:8080';
+const BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://127.0.0.1:8080";
 
 class ApiError extends Error {
   constructor(message: string, public status: number, public response?: any) {
@@ -36,7 +52,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
   return response.json();
 }
 
-// Local order/address/payment types (backend counterparts expected to match)
+//#region hamza: move to shared
 export enum OrderStatus {
   PENDING_PAYMENT = "PENDING_PAYMENT",
   PAID = "PAID",
@@ -78,35 +94,7 @@ export interface OrderItem {
   quantity: number;
   price: number;
 }
-
-export interface Order {
-  id: string;
-  userId: string;
-  status: OrderStatus;
-  totalAmount: number;
-  shippingAddress: ShippingAddress;
-  items?: OrderItem[];
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface Address {
-  id: string;
-  street: string;
-  city: string;
-  state: string;
-  zipCode: string;
-  country: string;
-  label?: string | null;
-}
-
-export interface PaymentMethod {
-  id: string;
-  brand: string;
-  last4: string;
-  expiryMonth?: number | null;
-  expiryYear?: number | null;
-}
+//#endregion
 
 export const api = {
   auth: {
@@ -156,21 +144,32 @@ export const api = {
       category?: string;
       limit?: number;
       offset?: number;
-    }): Promise<{ products: Product[] }> {
+      search?: string;
+      inStock?: boolean;
+      sortBy?: string;
+      sortOrder?: "ASC" | "DESC";
+    }): Promise<{ products: Product[]; total: number }> {
       const queryParams = new URLSearchParams();
       if (params?.category) queryParams.append("category", params.category);
       if (params?.limit) queryParams.append("limit", params.limit.toString());
       if (params?.offset)
         queryParams.append("offset", params.offset.toString());
+      if (params?.search) queryParams.append("search", params.search);
+      if (params?.inStock !== undefined)
+        queryParams.append("inStock", params.inStock.toString());
+      if (params?.sortBy) queryParams.append("sortBy", params.sortBy);
+      if (params?.sortOrder) queryParams.append("sortOrder", params.sortOrder);
 
       const response = await fetch(
-        `${BASE_URL}/products${queryParams.toString() ? `?${queryParams}` : ""}`,
+        `${BASE_URL}/products${
+          queryParams.toString() ? `?${queryParams}` : ""
+        }`,
         {
           method: "GET",
           credentials: "include",
         }
       );
-      return handleResponse<{ products: Product[] }>(response);
+      return handleResponse<{ products: Product[]; total: number }>(response);
     },
 
     async getById(id: string): Promise<{ product: ProductWithReviews }> {
@@ -185,14 +184,17 @@ export const api = {
       productId: string,
       data: CreateReviewRequest
     ): Promise<{ review: Review }> {
-      const response = await fetch(`${BASE_URL}/products/${productId}/reviews`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify(data),
-      });
+      const response = await fetch(
+        `${BASE_URL}/products/${productId}/reviews`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify(data),
+        }
+      );
       return handleResponse<{ review: Review }>(response);
     },
 
@@ -215,7 +217,9 @@ export const api = {
       if (limit) queryParams.append("limit", limit.toString());
 
       const response = await fetch(
-        `${BASE_URL}/products/${productId}/recommendations${queryParams.toString() ? `?${queryParams}` : ""}`,
+        `${BASE_URL}/products/${productId}/recommendations${
+          queryParams.toString() ? `?${queryParams}` : ""
+        }`,
         {
           method: "GET",
           credentials: "include",
@@ -224,6 +228,140 @@ export const api = {
       return handleResponse<{ products: Product[] }>(response);
     },
   },
+
+  admin: {
+    users: {
+      async getAll(params?: {
+        limit?: number;
+        offset?: number;
+      }): Promise<{ users: User[]; total: number }> {
+        const queryParams = new URLSearchParams();
+        if (params?.limit) queryParams.append("limit", params.limit.toString());
+        if (params?.offset)
+          queryParams.append("offset", params.offset.toString());
+
+        const response = await fetch(
+          `${BASE_URL}/users${queryParams.toString() ? `?${queryParams}` : ""}`,
+          {
+            method: "GET",
+            credentials: "include",
+          }
+        );
+        return handleResponse<{ users: User[]; total: number }>(response);
+      },
+    },
+    products: {
+      async create(data: any): Promise<{ product: Product }> {
+        const response = await fetch(`${BASE_URL}/products`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify(data),
+        });
+        return handleResponse<{ product: Product }>(response);
+      },
+      async update(id: string, data: any): Promise<{ product: Product }> {
+        const response = await fetch(`${BASE_URL}/products/${id}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify(data),
+        });
+        return handleResponse<{ product: Product }>(response);
+      },
+      async delete(id: string): Promise<void> {
+        const response = await fetch(`${BASE_URL}/products/${id}`, {
+          method: "DELETE",
+          credentials: "include",
+        });
+        return handleResponse<void>(response);
+      },
+    },
+    orders: {
+      async getAll(params?: {
+        limit?: number;
+        offset?: number;
+        status?: string;
+      }): Promise<{ orders: any[] }> {
+        const queryParams = new URLSearchParams();
+        if (params?.limit) queryParams.append("limit", params.limit.toString());
+        if (params?.offset)
+          queryParams.append("offset", params.offset.toString());
+        if (params?.status) queryParams.append("status", params.status);
+
+        const response = await fetch(
+          `${BASE_URL}/orders${
+            queryParams.toString() ? `?${queryParams}` : ""
+          }`,
+          {
+            method: "GET",
+            credentials: "include",
+          }
+        );
+        return handleResponse<{ orders: any[] }>(response);
+      },
+      async getById(id: string): Promise<{ order: Order }> {
+        const response = await fetch(`${BASE_URL}/orders/${id}`, {
+          method: "GET",
+          credentials: "include",
+        });
+        return handleResponse<{ order: Order }>(response);
+      },
+      async updateStatus(
+        id: string,
+        data: UpdateOrderStatusRequest
+      ): Promise<{ order: Order }> {
+        const response = await fetch(`${BASE_URL}/orders/${id}/status`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify(data),
+        });
+        return handleResponse<{ order: Order }>(response);
+      },
+    },
+    raffles: {
+      async create(data: CreateRaffleRequest): Promise<{ raffle: Raffle }> {
+        const response = await fetch(`${BASE_URL}/admin/raffles`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify(data),
+        });
+        return handleResponse<{ raffle: Raffle }>(response);
+      },
+      async update(
+        id: string,
+        data: UpdateRaffleRequest
+      ): Promise<{ raffle: Raffle }> {
+        const response = await fetch(`${BASE_URL}/admin/raffles/${id}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify(data),
+        });
+        return handleResponse<{ raffle: Raffle }>(response);
+      },
+      async delete(id: string): Promise<{ message: string }> {
+        const response = await fetch(`${BASE_URL}/admin/raffles/${id}`, {
+          method: "DELETE",
+          credentials: "include",
+        });
+        return handleResponse<{ message: string }>(response);
+      },
+    },
+  },
+
   orders: {
     async getMyOrders(params?: {
       limit?: number;
@@ -232,11 +370,14 @@ export const api = {
     }): Promise<{ orders: Order[] }> {
       const queryParams = new URLSearchParams();
       if (params?.limit) queryParams.append("limit", params.limit.toString());
-      if (params?.offset) queryParams.append("offset", params.offset.toString());
+      if (params?.offset)
+        queryParams.append("offset", params.offset.toString());
       if (params?.status) queryParams.append("status", params.status);
 
       const response = await fetch(
-        `${BASE_URL}/orders/me${queryParams.toString() ? `?${queryParams}` : ""}`,
+        `${BASE_URL}/orders/me${
+          queryParams.toString() ? `?${queryParams}` : ""
+        }`,
         {
           method: "GET",
           credentials: "include",
@@ -244,7 +385,6 @@ export const api = {
       );
       return handleResponse<{ orders: Order[] }>(response);
     },
-
     async getMyOrder(id: string): Promise<{ order: Order }> {
       const response = await fetch(`${BASE_URL}/orders/me/${id}`, {
         method: "GET",
@@ -290,6 +430,38 @@ export const api = {
       });
       return handleResponse<{ address: Address }>(response);
     },
+    async create(data: CreateAddressRequest): Promise<{ address: Address }> {
+      const response = await fetch(`${BASE_URL}/addresses`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify(data),
+      });
+      return handleResponse<{ address: Address }>(response);
+    },
+    async update(
+      id: string,
+      data: UpdateAddressRequest
+    ): Promise<{ address: Address }> {
+      const response = await fetch(`${BASE_URL}/addresses/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify(data),
+      });
+      return handleResponse<{ address: Address }>(response);
+    },
+    async delete(id: string): Promise<{ message: string }> {
+      const response = await fetch(`${BASE_URL}/addresses/${id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      return handleResponse<{ message: string }>(response);
+    },
   },
 
   paymentMethods: {
@@ -306,6 +478,57 @@ export const api = {
         credentials: "include",
       });
       return handleResponse<{ paymentMethod: PaymentMethod }>(response);
+    },
+    async create(
+      data: CreatePaymentMethodRequest
+    ): Promise<{ paymentMethod: PaymentMethod }> {
+      const response = await fetch(`${BASE_URL}/payment-methods`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify(data),
+      });
+      return handleResponse<{ paymentMethod: PaymentMethod }>(response);
+    },
+    async update(
+      id: string,
+      data: UpdatePaymentMethodRequest
+    ): Promise<{ paymentMethod: PaymentMethod }> {
+      const response = await fetch(`${BASE_URL}/payment-methods/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify(data),
+      });
+      return handleResponse<{ paymentMethod: PaymentMethod }>(response);
+    },
+    async delete(id: string): Promise<{ message: string }> {
+      const response = await fetch(`${BASE_URL}/payment-methods/${id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      return handleResponse<{ message: string }>(response);
+    },
+  },
+
+  raffles: {
+    async getAll(): Promise<{ raffles: Raffle[] }> {
+      const response = await fetch(`${BASE_URL}/raffles`, {
+        method: "GET",
+        credentials: "include",
+      });
+      return handleResponse<{ raffles: Raffle[] }>(response);
+    },
+    async getById(id: string): Promise<{ raffle: Raffle }> {
+      const response = await fetch(`${BASE_URL}/raffles/${id}`, {
+        method: "GET",
+        credentials: "include",
+      });
+      return handleResponse<{ raffle: Raffle }>(response);
     },
   },
 };

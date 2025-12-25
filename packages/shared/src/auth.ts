@@ -10,6 +10,8 @@ export const UserSchema = z.object({
   email: z.email(),
   roles: z.array(UserRoleSchema).default(["customer"]),
   status: UserStatusSchema.default("active"),
+  xp: z.number().int().min(0).default(0),
+  level: z.enum(["Hobbyist", "Enthusiast", "Sneakerhead"]).default("Hobbyist"),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

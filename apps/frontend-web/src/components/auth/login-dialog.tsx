@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/auth-context";
+import { useRouter } from "next/navigation";
 
 interface LoginDialogProps {
   children?: React.ReactNode;
@@ -31,6 +32,7 @@ export function LoginDialog({ children, open: controlledOpen, onOpenChange }: Lo
   const [error, setError] = useState("");
 
   const { login, register } = useAuth();
+  const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,7 +41,10 @@ export function LoginDialog({ children, open: controlledOpen, onOpenChange }: Lo
 
     try {
       if (isLogin) {
-        await login(email, password);
+        const user = await login(email, password);
+        if (user.roles.includes("admin")) {
+          router.push("/admin");
+        }
       } else {
         await register(email, password);
       }
@@ -65,11 +70,11 @@ export function LoginDialog({ children, open: controlledOpen, onOpenChange }: Lo
       {children && <DialogTrigger asChild>{children}</DialogTrigger>}
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>{isLogin ? "Login" : "Register"}</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="uppercase tracking-widest">{isLogin ? "Login" : "Register"}</DialogTitle>
+          <DialogDescription className="uppercase text-xs tracking-wider">
             {isLogin
-              ? "Enter your credentials to login to your account."
-              : "Create a new account to get started."}
+              ? "Enter your credentials to access your account."
+              : "Join us to get started."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -97,7 +102,7 @@ export function LoginDialog({ children, open: controlledOpen, onOpenChange }: Lo
             />
           </div>
           {error && (
-            <div className="text-sm text-red-600 bg-red-50 dark:bg-red-900/30 dark:text-red-400 p-3 rounded-lg border border-red-200 dark:border-red-800">
+            <div className="text-sm text-destructive bg-destructive/10 p-3 border border-destructive">
               {error}
             </div>
           )}
@@ -105,19 +110,19 @@ export function LoginDialog({ children, open: controlledOpen, onOpenChange }: Lo
             <Button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+              className="w-full rounded-none bg-primary text-primary-foreground hover:bg-primary/90"
             >
-              {isLoading ? "Loading..." : isLogin ? "Login" : "Register"}
+              {isLoading ? "Loading..." : isLogin ? "LOGIN" : "REGISTER"}
             </Button>
             <Button
               type="button"
               variant="outline"
               onClick={toggleMode}
-              className="w-full border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800/50"
+              className="w-full rounded-none"
             >
               {isLogin
-                ? "Don't have an account? Register"
-                : "Already have an account? Login"}
+                ? "CREATE ACCOUNT"
+                : "ALREADY HAVE AN ACCOUNT?"}
             </Button>
           </div>
         </form>

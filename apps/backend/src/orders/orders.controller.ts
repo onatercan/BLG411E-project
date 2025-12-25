@@ -10,9 +10,18 @@ import {
   UnauthorizedException,
   Post,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { OrdersService } from './orders.service';
-import { UpdateOrderStatusDto, GetOrdersDto, CreateOrderDto } from './orders.dto';
+import {
+  UpdateOrderStatusDto,
+  GetOrdersDto,
+  CreateOrderDto,
+} from './orders.dto';
 import { RolesGuard, Roles } from '../auth/roles.guard';
 import { UserRole } from '../entities/user.entity';
 
@@ -87,7 +96,10 @@ export class OrdersController {
     @Param('id') id: string,
     @Body() updateOrderStatusDto: UpdateOrderStatusDto,
   ) {
-    const order = await this.ordersService.updateStatus(id, updateOrderStatusDto);
+    const order = await this.ordersService.updateStatus(
+      id,
+      updateOrderStatusDto,
+    );
     return { order };
   }
 
@@ -99,11 +111,10 @@ export class OrdersController {
     if (!req.user) {
       throw new UnauthorizedException('Unauthorized');
     }
-    const order = await this.ordersService.createOrder(req.user.id, createOrderDto);
+    const order = await this.ordersService.createOrder(
+      req.user.id,
+      createOrderDto,
+    );
     return { order };
   }
 }
-
-
-
-

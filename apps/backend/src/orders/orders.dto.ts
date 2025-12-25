@@ -1,4 +1,16 @@
-import { IsEnum, IsOptional, IsString, IsUUID, ValidateNested, IsInt, Min, IsNumber, IsObject, IsArray, ArrayNotEmpty } from 'class-validator';
+import {
+  IsEnum,
+  IsOptional,
+  IsString,
+  IsUUID,
+  ValidateNested,
+  IsInt,
+  Min,
+  IsNumber,
+  IsObject,
+  IsArray,
+  ArrayNotEmpty,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { OrderStatus } from '../entities/order.entity'; // Use local enum from entity
 import { Type } from 'class-transformer';
@@ -82,7 +94,3 @@ export class GetOrdersDto {
   @IsOptional()
   offset?: number;
 }
-
-
-
-
