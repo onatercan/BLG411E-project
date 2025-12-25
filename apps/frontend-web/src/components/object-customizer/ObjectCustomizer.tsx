@@ -1,16 +1,18 @@
 import React, { useState } from "react";
-import CustomizationEditor from "./CustomizationEditor";
+import CustomizationEditor, { ChoicesState } from "./CustomizationEditor";
 import ObjectViewerWrapper from "./ObjectViewerWrapper";
 import { CustomizationConfig } from "./ConfigType";
 
 export default function ObjectCustomizer({
     name,
     autoRotate,
-    autoRotateSpeed
+    autoRotateSpeed,
+    setChoicesState,
 }: {
     name: string,
     autoRotate?: boolean,
-    autoRotateSpeed?: number
+    autoRotateSpeed?: number,
+    setChoicesState?: React.Dispatch<React.SetStateAction<ChoicesState>>,
 }) {
     // config only used for latest changes
     const [config, setConfig] = useState<CustomizationConfig[]>([]);
@@ -20,7 +22,7 @@ export default function ObjectCustomizer({
             <div style={{ flex: 1, minHeight: 0 }}>
                 <ObjectViewerWrapper modelName={name} configs={config} autoRotate={autoRotate} autoRotateSpeed={autoRotateSpeed} />
             </div>
-            <CustomizationEditor paletteName={name} onConfigChange={setConfig} />
+            <CustomizationEditor paletteName={name} onConfigChange={setConfig} setChoicesState={setChoicesState} />
         </div>
     );
 }

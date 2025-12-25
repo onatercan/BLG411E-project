@@ -1,4 +1,4 @@
-import React, { useState, useEffect, ReactNode } from "react";
+import React, { useState, useEffect, ReactNode, Dispatch, SetStateAction } from "react";
 import { CustomizationConfig } from "./ConfigType";
 import { AdjustImageFrame } from "@/lib/ImageFrameUtils";
 
@@ -10,12 +10,28 @@ export type SectionConfig = {
 
 export type SectionsMap = Record<string, SectionConfig>;
 
+type SimpleChoice = string;
+
+type StickerChoice = {
+  stickerPath: string;
+  size: number;
+  position: number;
+};
+
+type ChoiceValue = SimpleChoice | StickerChoice;
+
+export type ChoicesState = {
+  choices: Record<string, ChoiceValue>;
+};
+
 export default function CustomizationEditor({
   paletteName,
   onConfigChange,
+  setChoicesState,
 }: {
   paletteName: string;
   onConfigChange: (configs: CustomizationConfig[]) => void;
+  setChoicesState?: Dispatch<SetStateAction<ChoicesState>>;
 }) {
   const [sections, setSections] = useState<SectionsMap | null>(null);
   const [activeSectionName, setActiveSection] = useState<string | null>(null);
@@ -91,6 +107,18 @@ export default function CustomizationEditor({
     };
   }, []);
 
+  // state update
+  const updateChoicesState = (section: string, value: ChoiceValue) => {
+    if (!setChoicesState) return;
+
+    setChoicesState((prev) => ({
+      choices: {
+        ...prev.choices,
+        [section]: value,
+      },
+    }));
+  };
+
   if (!sections || !activeSectionName) {
     return <div>Customization Options are Loading...</div>;
   }
@@ -102,6 +130,20 @@ export default function CustomizationEditor({
   const stickerPosition = stickerPositions[activeSectionName] ?? 0;
 
   const updateModel = (section: string, option: string): void => {
+    
+    // update state 
+    const sectionType = sections[section].type;
+    if (sectionType === "sticker") {
+      updateChoicesState(section, {
+        stickerPath: option,
+        size: stickerSize,
+        position: stickerPosition,
+      });
+    } else {
+      updateChoicesState(section, option);
+    }
+
+    // send changes to threejs
     onConfigChange([{
       partName: section,
       type: sections[section].type,
@@ -110,7 +152,17 @@ export default function CustomizationEditor({
   };
 
   const updateSticker = (section: string, type: ("sticker-size" | "sticker-position")): void => {
-    let adjustedValue = type === "sticker-size" ? stickerSize : stickerPosition;
+    
+    // update state
+    const stickerPath = selectedOptions[section];
+    updateChoicesState(section, {
+      stickerPath: stickerPath,
+      size: stickerSize,
+      position: stickerPosition,
+    });
+
+    // send changes to threejs
+    const adjustedValue = type === "sticker-size" ? stickerSize : stickerPosition;
 
     onConfigChange([{
       partName: section,
