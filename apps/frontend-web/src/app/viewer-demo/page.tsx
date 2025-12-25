@@ -8,7 +8,7 @@ export default function Page() {
         <div className="flex items-center justify-center">
           <div className="relative aspect-square w-[90%] overflow-hidden">
             <ObjectCustomizer
-              name="demo_shoe"
+              name="nike"
               autoRotate={true}
               autoRotateSpeed={0.1}
             />

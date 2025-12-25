@@ -12,14 +12,15 @@ export default function ObjectCustomizer({
     autoRotate?: boolean,
     autoRotateSpeed?: number
 }) {
-    const [config, setConfig] = useState<CustomizationConfig>({ type: "none", partName: "", value: "" });
+    // config only used for latest changes
+    const [config, setConfig] = useState<CustomizationConfig[]>([]);
 
     return (
         <div style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
             <div style={{ flex: 1, minHeight: 0 }}>
-                <ObjectViewerWrapper modelName={name} config={config} autoRotate={autoRotate} autoRotateSpeed={autoRotateSpeed} />
+                <ObjectViewerWrapper modelName={name} configs={config} autoRotate={autoRotate} autoRotateSpeed={autoRotateSpeed} />
             </div>
-            <CustomizationEditor paletteName={name} config={config} onChange={setConfig} />
+            <CustomizationEditor paletteName={name} onChange={setConfig} />
         </div>
     );
 }

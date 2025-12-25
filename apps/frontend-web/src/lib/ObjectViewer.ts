@@ -2,35 +2,6 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
-class TextureDetails {
-  partName!: string;
-  name!: string;
-  transparent?: boolean;
-  wrap?: boolean;
-  tiling?: number[];
-  offset?: number[];
-}
-
-export class CustomizationDetails {
-  name!: string;
-  colors!: {partName: string, value: string}[];
-  textures?: (TextureDetails | null)[];
-
-  static async tryGet(name: string) {
-    const raw = await fetch(`models/${name}.schema.json`);
-    const details = (await raw.json()) as CustomizationDetails;
-
-    details.textures?.forEach((tex) => {
-      if (tex == null) return;
-       
-      tex.transparent ??= false;
-      tex.wrap ??= true;
-    });
-
-    return details;
-  }
-}
-
 export interface ObjectViewerOptions {
   modelName: string;
   scale?: number;
@@ -41,12 +12,17 @@ export interface ObjectViewerOptions {
 export default class ObjectViewer {
   container: HTMLElement;
   modelName!: string;
-  
+
   scale = 1;
   autoRotate = false;
   autoRotateSpeed = 1;
 
-  customizationDetails?: CustomizationDetails;
+  // stores absolute transform values for textures (not relative tiling/offset)
+  textureTransforms: Record<string, { size: number, offset: number }> = {};
+
+  // to cache initial configs before the model is loaded
+  cachedColorConfigs: Record<string, string> = {};
+  cachedTextureConfigs: Record<string, { texture: THREE.Texture, transparent: boolean }> = {};
 
   scene!: THREE.Scene;
   camera!: THREE.PerspectiveCamera;
@@ -58,6 +34,7 @@ export default class ObjectViewer {
   lightDirectional!: THREE.DirectionalLight;
   lightAmbient!: THREE.AmbientLight;
   stars!: THREE.Points;
+  skybox!: THREE.Mesh;
 
   textureLoader = new THREE.TextureLoader();
 
@@ -94,6 +71,7 @@ export default class ObjectViewer {
     this.container.appendChild(this.renderer.domElement);
 
     this.createStarfield();
+    this.createSkybox();
 
     this.camera.position.set(-10, 10, 0);
 
@@ -147,16 +125,19 @@ export default class ObjectViewer {
     this.scene.add(this.stars);
   }
 
-  private async loadModel() {
-    if (!this.customizationDetails) {
-      this.customizationDetails =
-        await CustomizationDetails.tryGet(this.modelName);
+  private createSkybox() {
+    const skybox = new THREE.SphereGeometry(500, 32, 32);
+    const skyboxMaterial = new THREE.MeshBasicMaterial({
+      map: this.textureLoader.load("textures/skybox.jpg"),
+      color: 0xff00ff,
+      side: THREE.BackSide,
+    });
+    const skyboxMesh = new THREE.Mesh(skybox, skyboxMaterial);
+    this.skybox = skyboxMesh;
+    this.scene.add(skyboxMesh);
+  }
 
-      if (!this.customizationDetails) {
-        console.error("ObjectViewer: schema fetch failed");
-        return;
-      }
-    }
+  private async loadModel() {
 
     const loader = new GLTFLoader();
     loader.load(`models/${this.modelName}.glb`, (gltf) => {
@@ -169,38 +150,15 @@ export default class ObjectViewer {
         }
       });
 
-      this.customizationDetails.colors.forEach((c) =>
-        this.applyColor(c.partName, c.value)
-      );
+      for (const [partName, color] of Object.entries(this.cachedColorConfigs)) {
+        this.applyColor(partName, color);
+      }
+      this.cachedColorConfigs = {};
 
-      this.customizationDetails.textures?.forEach((t) => {
-        if (!t) return;
-
-        this.textureLoader.load(
-          `textures/${t.name}.png`,
-          (texture) => {
-            if (t.tiling)
-              texture.repeat.fromArray(t.tiling);
-            if (t.offset)
-              texture.offset.fromArray(t.offset);
-
-            const wrap =
-              t.wrap ?? true
-                ? THREE.RepeatWrapping
-                : THREE.ClampToEdgeWrapping;
-
-            texture.wrapS = wrap;
-            texture.wrapT = wrap;
-            texture.needsUpdate = true;
-
-            this.applyTexture(
-              t.partName,
-              texture,
-              t.transparent ?? false
-            );
-          }
-        );
-      });
+      for (const [partName, { texture, transparent }] of Object.entries(this.cachedTextureConfigs)) {
+        this.applyTexture(partName, texture, transparent);
+      }
+      this.cachedTextureConfigs = {};
 
       this.scene.add(this.model);
 
@@ -215,6 +173,10 @@ export default class ObjectViewer {
   public animate = () => {
     this.animationId = requestAnimationFrame(this.animate);
     this.controls.update();
+
+    const skyBoxMaterial = this.skybox.material as THREE.MeshBasicMaterial;
+    skyBoxMaterial.color.offsetHSL(0.0001, 0, 0);
+
     this.renderer.render(this.scene, this.camera);
   };
 
@@ -225,6 +187,12 @@ export default class ObjectViewer {
 
   // Applies color to the mesh
   public applyColor(partName: string, color: string) {
+    if (!this.model) {
+      // cache the config if the model is not loaded yet
+      this.cachedColorConfigs[partName] = color;
+      return;
+    }
+
     const mesh = this.model.getObjectByName(partName);
     if (!(mesh instanceof THREE.Mesh)) {
       console.warn(`ObjectViewer: No mesh is named as ${partName}`);
@@ -237,6 +205,12 @@ export default class ObjectViewer {
 
   // Applies texture to the mesh
   public applyTexture(partName: string, texture: THREE.Texture, isTransparent: boolean) {
+    if (!this.model) {
+      // cache the config if the model is not loaded yet
+      this.cachedTextureConfigs[partName] = { texture, transparent: isTransparent };
+      return;
+    }
+
     const mesh = this.model.getObjectByName(partName);
     if (!(mesh instanceof THREE.Mesh)) {
       console.warn(`ObjectViewer: No mesh is named as ${partName}`);
@@ -249,12 +223,68 @@ export default class ObjectViewer {
     mat.needsUpdate = true;
   }
 
-  public applyTextureByUrl(partName: string, url: string, isTransparent: boolean = false) {
+  public applyTextureByUrl(partName: string, url: string, isTransparent: boolean = false, flipY: boolean = false) {
     this.textureLoader.load(url,
       (texture) => {
+        texture.flipY = flipY;
+        texture.magFilter = THREE.NearestFilter;
+        texture.minFilter = THREE.NearestFilter;
         this.applyTexture(partName, texture, isTransparent);
       }
     );
+
+    // unload previous texture if any
+    const mesh = this.model?.getObjectByName(partName);
+    if (mesh instanceof THREE.Mesh) {
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      if (mat.map) {
+        mat.map.dispose();
+      }
+    }
+  }
+
+  private updateTextureTilingAndOffset(mesh: THREE.Mesh) {
+    const mat = mesh.material as THREE.MeshStandardMaterial;
+    const transform = this.textureTransforms[mesh.name];
+    if (!(mat.map && transform)) return;
+
+    const size = 1 / transform.size;
+    const offsetX = 0.5 - 0.5 * size - transform.offset * size;
+    const offsetY = 0.5 - 0.5 * size;
+
+    mat.map.repeat.set(size, size);
+    mat.map.offset.set(offsetX, offsetY);
+    mat.needsUpdate = true;
+  }
+
+  public setTextureSize(partName: string, size: number) {
+    if (!this.model) return;
+
+    const mesh = this.model.getObjectByName(partName);
+    if (!(mesh instanceof THREE.Mesh)) {
+      console.warn(`ObjectViewer: No mesh is named as ${partName}`);
+      return;
+    }
+
+    this.textureTransforms[partName] = this.textureTransforms[partName] || { size: 1, offset: 0 };
+    this.textureTransforms[partName].size = size;
+
+    this.updateTextureTilingAndOffset(mesh);
+  }
+
+  public setTextureOffset(partName: string, offset: number) {
+    if (!this.model) return;
+
+    const mesh = this.model.getObjectByName(partName);
+    if (!(mesh instanceof THREE.Mesh)) {
+      console.warn(`ObjectViewer: No mesh is named as ${partName}`);
+      return;
+    }
+
+    this.textureTransforms[partName] = this.textureTransforms[partName] || { size: 1, offset: 0 };
+    this.textureTransforms[partName].offset = offset;
+
+    this.updateTextureTilingAndOffset(mesh);
   }
 
   public onCanvasResize() {
