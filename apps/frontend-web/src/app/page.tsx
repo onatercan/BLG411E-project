@@ -10,7 +10,7 @@ import { ProductHeroSlider } from "@/components/ProductHeroSlider";
 import { api } from "@/lib/api";
 import { Product } from "@shared/products";
 import { Raffle } from "@shared/raffles";
-import { CalendarHeart, MapPin, Flame, Sparkles } from "lucide-react";
+import { CalendarHeart, MapPin, Flame } from "lucide-react";
 
 export default function Home() {
   const [trendingProducts, setTrendingProducts] = useState<Product[]>([]);
