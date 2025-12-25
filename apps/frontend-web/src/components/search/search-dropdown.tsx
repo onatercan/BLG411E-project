@@ -40,7 +40,7 @@ export function SearchDropdown() {
 
   // Yazdıkça ürün arama (debounce ile)
   useEffect(() => {
-    if (!query.trim()) {
+    if (!query.trim() || query.trim().length < 3) {
       setResults([]);
       setIsSearching(false);
       return;
@@ -61,7 +61,7 @@ export function SearchDropdown() {
       } finally {
         setIsSearching(false);
       }
-    }, 300);
+    }, 500);
 
     return () => clearTimeout(timeoutId);
   }, [query]);
@@ -129,19 +129,13 @@ export function SearchDropdown() {
           </div>
 
           <div className="border-t max-h-80 overflow-y-auto">
-            {isSearching && (
-              <div className="px-4 py-2 text-xs text-muted-foreground uppercase tracking-widest">
-                Searching...
-              </div>
-            )}
-
-            {!isSearching && query.trim() && results.length === 0 && (
+            {!isSearching && query.trim().length >= 3 && results.length === 0 && (
               <div className="px-4 py-2 text-xs text-muted-foreground uppercase tracking-widest">
                 No products found
               </div>
             )}
 
-            {results.map((product) => (
+            {query.trim().length >= 3 && results.map((product) => (
               <button
                 key={product.id}
                 type="button"

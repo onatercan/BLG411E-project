@@ -211,7 +211,7 @@ export default function ProductsPage() {
   }, [searchParams]);
 
   useEffect(() => {
-    if (!searchInput.trim()) {
+    if (!searchInput.trim() || searchInput.trim().length < 3) {
       setLiveResults([]);
       setIsLiveSearching(false);
       return;
@@ -232,7 +232,7 @@ export default function ProductsPage() {
       } finally {
         setIsLiveSearching(false);
       }
-    }, 300);
+    }, 500);
 
     return () => clearTimeout(timeoutId);
   }, [searchInput]);
@@ -328,14 +328,8 @@ export default function ProductsPage() {
                 />
               </form>
 
-              {isSearchFocused && searchInput && (
+              {isSearchFocused && searchInput && searchInput.trim().length >= 3 && (
                 <div className="absolute left-0 top-full mt-2 w-full bg-background border rounded-none shadow-lg z-30">
-                  {isLiveSearching && (
-                    <div className="px-4 py-2 text-xs text-muted-foreground uppercase tracking-widest">
-                      Searching...
-                    </div>
-                  )}
-
                   {!isLiveSearching && searchInput.trim() && liveResults.length === 0 && (
                     <div className="px-4 py-2 text-xs text-muted-foreground uppercase tracking-widest">
                       No products found
