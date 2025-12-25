@@ -20,7 +20,7 @@ export default function ObjectCustomizer({
             <div style={{ flex: 1, minHeight: 0 }}>
                 <ObjectViewerWrapper modelName={name} configs={config} autoRotate={autoRotate} autoRotateSpeed={autoRotateSpeed} />
             </div>
-            <CustomizationEditor paletteName={name} onChange={setConfig} />
+            <CustomizationEditor paletteName={name} onConfigChange={setConfig} />
         </div>
     );
 }

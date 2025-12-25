@@ -12,10 +12,10 @@ export type SectionsMap = Record<string, SectionConfig>;
 
 export default function CustomizationEditor({
   paletteName,
-  onChange,
+  onConfigChange,
 }: {
   paletteName: string;
-  onChange: (configs: CustomizationConfig[]) => void;
+  onConfigChange: (configs: CustomizationConfig[]) => void;
 }) {
   const [sections, setSections] = useState<SectionsMap | null>(null);
   const [activeSectionName, setActiveSection] = useState<string | null>(null);
@@ -70,7 +70,7 @@ export default function CustomizationEditor({
 
     });
 
-    onChange(newConfigs);
+    onConfigChange(newConfigs);
 
     setSelectedOptions(initial);
     setActiveSection(Object.keys(sections)[0] ?? null);
@@ -102,7 +102,7 @@ export default function CustomizationEditor({
   const stickerPosition = stickerPositions[activeSectionName] ?? 0;
 
   const updateModel = (section: string, option: string): void => {
-    onChange([{
+    onConfigChange([{
       partName: section,
       type: sections[section].type,
       value: option,
@@ -112,7 +112,7 @@ export default function CustomizationEditor({
   const updateSticker = (section: string, type: ("sticker-size" | "sticker-position")): void => {
     let adjustedValue = type === "sticker-size" ? stickerSize : stickerPosition;
 
-    onChange([{
+    onConfigChange([{
       partName: section,
       type: type,
       value: adjustedValue.toString(),
