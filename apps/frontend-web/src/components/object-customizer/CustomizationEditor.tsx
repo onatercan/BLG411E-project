@@ -1,4 +1,4 @@
-import React, { useState, useEffect, ReactNode } from "react";
+import React, { useState, useEffect, ReactNode, Dispatch, SetStateAction } from "react";
 import { CustomizationConfig } from "./ConfigType";
 import { AdjustImageFrame } from "@/lib/ImageFrameUtils";
 
@@ -10,12 +10,28 @@ export type SectionConfig = {
 
 export type SectionsMap = Record<string, SectionConfig>;
 
+type SimpleChoice = string;
+
+type StickerChoice = {
+  stickerPath: string;
+  size: number;
+  position: number;
+};
+
+type ChoiceValue = SimpleChoice | StickerChoice;
+
+export type ChoicesState = {
+  choices: Record<string, ChoiceValue>;
+};
+
 export default function CustomizationEditor({
   paletteName,
-  onChange,
+  onConfigChange,
+  setChoicesState,
 }: {
   paletteName: string;
-  onChange: (configs: CustomizationConfig[]) => void;
+  onConfigChange: (configs: CustomizationConfig[]) => void;
+  setChoicesState?: Dispatch<SetStateAction<ChoicesState>>;
 }) {
   const [sections, setSections] = useState<SectionsMap | null>(null);
   const [activeSectionName, setActiveSection] = useState<string | null>(null);
@@ -26,6 +42,19 @@ export default function CustomizationEditor({
   const [customStickers, setCustomStickers] = useState<Record<string, string>>({});
   const [stickerSizes, setStickerSizes] = useState<Record<string, number>>({});
   const [stickerPositions, setStickerPositions] = useState<Record<string, number>>({});
+
+  // state update
+  const updateChoicesState = (section: string, value: ChoiceValue) => {
+    if (!setChoicesState) return;
+
+
+    setChoicesState((prev) => ({
+      choices: {
+        ...prev.choices,
+        [section]: value,
+      },
+    }));
+  };
 
   // --- load palette ---
   useEffect(() => {
@@ -62,15 +91,23 @@ export default function CustomizationEditor({
       const first = section.options[0];
       initial[name] = first;
 
+      // push configs for threejs
       newConfigs.push({
         partName: name,
         type: section.type,
         value: first,
       });
 
+      // set initial choices state
+      updateChoicesState(name, section.type === "sticker" ? {
+        stickerPath: first,
+        size: 1,
+        position: 0,
+      } : first);
+
     });
 
-    onChange(newConfigs);
+    onConfigChange(newConfigs);
 
     setSelectedOptions(initial);
     setActiveSection(Object.keys(sections)[0] ?? null);
@@ -91,6 +128,9 @@ export default function CustomizationEditor({
     };
   }, []);
 
+
+  // --- RENDER ---
+
   if (!sections || !activeSectionName) {
     return <div>Customization Options are Loading...</div>;
   }
@@ -102,7 +142,21 @@ export default function CustomizationEditor({
   const stickerPosition = stickerPositions[activeSectionName] ?? 0;
 
   const updateModel = (section: string, option: string): void => {
-    onChange([{
+
+    // update state 
+    const sectionType = sections[section].type;
+    if (sectionType === "sticker") {
+      updateChoicesState(section, {
+        stickerPath: option,
+        size: stickerSize,
+        position: stickerPosition,
+      });
+    } else {
+      updateChoicesState(section, option);
+    }
+
+    // send changes to threejs
+    onConfigChange([{
       partName: section,
       type: sections[section].type,
       value: option,
@@ -110,9 +164,19 @@ export default function CustomizationEditor({
   };
 
   const updateSticker = (section: string, type: ("sticker-size" | "sticker-position")): void => {
-    let adjustedValue = type === "sticker-size" ? stickerSize : stickerPosition;
 
-    onChange([{
+    // update state
+    const stickerPath = selectedOptions[section];
+    updateChoicesState(section, {
+      stickerPath: stickerPath,
+      size: stickerSize,
+      position: stickerPosition,
+    });
+
+    // send changes to threejs
+    const adjustedValue = type === "sticker-size" ? stickerSize : stickerPosition;
+
+    onConfigChange([{
       partName: section,
       type: type,
       value: adjustedValue.toString(),
