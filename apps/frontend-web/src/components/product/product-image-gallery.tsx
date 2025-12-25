@@ -54,7 +54,7 @@ export function ProductImageGallery({
         <div className="flex items-center justify-center">
           <div className="relative aspect-square w-[90%] overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800">
             <ObjectCustomizer
-              name="demo_shoe"
+              name="nike"
               autoRotate={true}
               autoRotateSpeed={0.5}
             />
