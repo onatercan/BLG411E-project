@@ -62,7 +62,6 @@ export class OrdersService {
     updateOrderStatusDto: UpdateOrderStatusDto,
   ): Promise<Order> {
     const order = await this.findOne(id);
-
     order.status = updateOrderStatusDto.status;
     return this.orderRepository.save(order);
   }

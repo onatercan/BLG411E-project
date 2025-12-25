@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from "zod";
 
 export const AddressSchema = z.object({
   id: z.string().uuid(),
@@ -39,6 +39,3 @@ export const UpdateAddressRequestSchema = z.object({
 });
 
 export type UpdateAddressRequest = z.infer<typeof UpdateAddressRequestSchema>;
-
-
-

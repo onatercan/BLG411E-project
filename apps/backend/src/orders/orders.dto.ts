@@ -7,7 +7,6 @@ import {
   IsInt,
   Min,
   IsNumber,
-  IsObject,
   IsArray,
   ArrayNotEmpty,
 } from 'class-validator';

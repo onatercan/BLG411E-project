@@ -41,7 +41,12 @@ import { Textarea } from "@/components/ui/textarea";
 
 type ViewMode = "grid" | "list";
 type SortOption = "recent" | "price-low" | "price-high" | "discount";
-type FilterOption = "all" | "in-stock" | "out-of-stock" | "on-sale" | "low-stock";
+type FilterOption =
+  | "all"
+  | "in-stock"
+  | "out-of-stock"
+  | "on-sale"
+  | "low-stock";
 
 interface ProductWithDetails extends Product {
   wishlistId?: string;
@@ -97,7 +102,7 @@ export default function WishlistPage() {
         const fetchedProducts = (await Promise.all(productPromises)).filter(
           (p) => p !== null
         ) as ProductWithDetails[];
-        
+
         setProducts(fetchedProducts);
       } catch (error) {
         console.error("Failed to fetch wishlist products:", error);
@@ -109,36 +114,38 @@ export default function WishlistPage() {
     fetchProducts();
   }, [wishlistItems]);
 
-  // Show login prompt if not authenticated
   if (!authLoading && !user) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-16">
-        <div className="max-w-4xl mx-auto px-4 text-center">
-          <Heart className="w-24 h-24 mx-auto mb-6 text-gray-300 dark:text-gray-600" />
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-4">
+      <main className="min-h-screen bg-background py-24">
+        <div className="container mx-auto px-4 text-center">
+          <Heart className="w-24 h-24 mx-auto mb-8 text-muted-foreground" />
+          <h1 className="text-4xl md:text-4xl font-bold uppercase tracking-tighter mb-6">
             Sign In to View Your Wishlist
           </h1>
-          <p className="text-lg text-gray-600 dark:text-gray-400 mb-8">
-            Create an account or sign in to save items you love and get personalized recommendations.
+          <p className="text-muted-foreground mb-12 max-w-md mx-auto">
+            Create an account or sign in to save items you love and get
+            personalized recommendations.
           </p>
           <LoginDialog>
-            <Button size="lg" className="bg-blue-600 hover:bg-blue-700 text-white">
+            <Button size="lg" className="rounded-none text-lg px-8 h-14">
               Sign In / Create Account
             </Button>
           </LoginDialog>
         </div>
-      </div>
+      </main>
     );
   }
 
   if (authLoading || isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto" />
-          <p className="text-gray-600 dark:text-gray-400">Loading your wishlist...</p>
+      <main className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-center space-y-6">
+          <div className="animate-spin rounded-none h-16 w-16 border-4 border-t-foreground border-r-transparent border-b-transparent border-l-transparent mx-auto" />
+          <p className="text-xl text-muted-foreground font-mono uppercase tracking-widest">
+            Loading your wishlist...
+          </p>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -146,7 +153,10 @@ export default function WishlistPage() {
   const sortedProducts = [...products].sort((a, b) => {
     switch (sortBy) {
       case "recent":
-        return new Date(b.addedAt || 0).getTime() - new Date(a.addedAt || 0).getTime();
+        return (
+          new Date(b.addedAt || 0).getTime() -
+          new Date(a.addedAt || 0).getTime()
+        );
       case "price-low":
         return (a.salePrice || a.price) - (b.salePrice || b.price);
       case "price-high":
@@ -181,7 +191,7 @@ export default function WishlistPage() {
     addToCart({
       productId: product.id,
       productName: product.name,
-      price: typeof price === 'number' ? price : parseFloat(price),
+      price: typeof price === "number" ? price : parseFloat(price),
       image: product.images[0] || "",
     });
   };
@@ -207,7 +217,8 @@ export default function WishlistPage() {
   };
 
   const isRecentlyAdded = (addedAt: string) => {
-    const daysSinceAdded = (Date.now() - new Date(addedAt).getTime()) / (1000 * 60 * 60 * 24);
+    const daysSinceAdded =
+      (Date.now() - new Date(addedAt).getTime()) / (1000 * 60 * 60 * 24);
     return daysSinceAdded <= 7;
   };
 
@@ -223,7 +234,7 @@ export default function WishlistPage() {
   };
 
   const formatPrice = (price: number | string) => {
-    const numPrice = typeof price === 'number' ? price : parseFloat(price);
+    const numPrice = typeof price === "number" ? price : parseFloat(price);
     return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",
@@ -232,23 +243,30 @@ export default function WishlistPage() {
 
   const toNumber = (value: number | string | null | undefined): number => {
     if (value === null || value === undefined) return 0;
-    return typeof value === 'number' ? value : parseFloat(String(value)) || 0;
+    return typeof value === "number" ? value : parseFloat(String(value)) || 0;
   };
 
   const handleShare = (platform: "facebook" | "twitter" | "copy") => {
-    const wishlistUrl = typeof window !== "undefined" ? window.location.href : "";
-    const shareText = user ? `${user.email}'s BrandBazaar Wishlist` : "Check out my BrandBazaar Wishlist!";
-    
+    const wishlistUrl =
+      typeof window !== "undefined" ? window.location.href : "";
+    const shareText = user
+      ? `${user.email}'s BrandBazaar Wishlist`
+      : "Check out my BrandBazaar Wishlist!";
+
     switch (platform) {
       case "facebook":
         window.open(
-          `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(wishlistUrl)}&quote=${encodeURIComponent(shareText)}`,
+          `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
+            wishlistUrl
+          )}&quote=${encodeURIComponent(shareText)}`,
           "_blank"
         );
         break;
       case "twitter":
         window.open(
-          `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(wishlistUrl)}`,
+          `https://twitter.com/intent/tweet?text=${encodeURIComponent(
+            shareText
+          )}&url=${encodeURIComponent(wishlistUrl)}`,
           "_blank"
         );
         break;
@@ -261,59 +279,68 @@ export default function WishlistPage() {
 
   if (products.length === 0) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-16">
-        <div className="max-w-4xl mx-auto px-4 text-center">
-          <Heart className="w-24 h-24 mx-auto mb-6 text-gray-300 dark:text-gray-600" />
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-4">
+      <main className="min-h-screen bg-background py-24">
+        <div className="container mx-auto px-4 text-center">
+          <Heart className="w-24 h-24 mx-auto mb-8 text-muted-foreground" />
+          <h1 className="text-6xl md:text-7xl font-bold uppercase tracking-tighter mb-6">
             Your Wishlist is Empty
           </h1>
-          <p className="text-lg text-gray-600 dark:text-gray-400 mb-8">
+          <p className="text-xl text-muted-foreground mb-12 max-w-md mx-auto">
             Start adding items you love to save them for later!
           </p>
-          <Link href="/products">
-            <Button size="lg" className="bg-blue-600 hover:bg-blue-700 text-white">
+          <Link href="/explore">
+            <Button size="lg" className="rounded-none text-lg px-8 h-14">
               Browse Products
             </Button>
           </Link>
         </div>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-4">
+    <main className="min-h-screen bg-background py-12">
+      <div className="container mx-auto px-4">
+        <div className="mb-12 border-b pb-8">
+          <div className="flex items-end justify-between mb-8">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                <Heart className="w-8 h-8 text-red-600" />
+              <h1 className="text-6xl md:text-7xl font-bold uppercase tracking-tighter flex items-center gap-4">
+                <Heart className="w-12 h-12" />
                 My Wishlist
               </h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-1">
-                {products.length} {products.length === 1 ? "item" : "items"} saved
+              <p className="text-xl text-muted-foreground mt-4 font-mono">
+                {products.length} {products.length === 1 ? "ITEM" : "ITEMS"}{" "}
+                SAVED
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => setShowGiftDialog(true)}>
+              <Button
+                variant="outline"
+                size="lg"
+                className="rounded-none h-12 px-6"
+                onClick={() => setShowGiftDialog(true)}
+              >
                 <Gift className="w-4 h-4 mr-2" />
                 Gift Mode
               </Button>
-              <Button variant="outline" size="sm" onClick={() => setShowShareDialog(true)}>
+              <Button
+                variant="outline"
+                size="lg"
+                className="rounded-none h-12 px-6"
+                onClick={() => setShowShareDialog(true)}
+              >
                 <Share2 className="w-4 h-4 mr-2" />
                 Share
               </Button>
             </div>
           </div>
 
-          {/* Filters and View Toggle */}
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
             <div className="flex items-center gap-2 flex-wrap">
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
-                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm"
+                className="px-4 py-3 border border-border bg-background text-foreground text-sm font-mono uppercase rounded-none focus:outline-none focus:ring-2 focus:ring-foreground"
               >
                 <option value="recent">Recently Added</option>
                 <option value="price-low">Price: Low to High</option>
@@ -324,7 +351,7 @@ export default function WishlistPage() {
               <select
                 value={filterBy}
                 onChange={(e) => setFilterBy(e.target.value as FilterOption)}
-                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm"
+                className="px-4 py-3 border border-border bg-background text-foreground text-sm font-mono uppercase rounded-none focus:outline-none focus:ring-2 focus:ring-foreground"
               >
                 <option value="all">All Items</option>
                 <option value="in-stock">In Stock Only</option>
@@ -336,8 +363,8 @@ export default function WishlistPage() {
               {filteredProducts.length > 0 && (
                 <Button
                   onClick={handleAddAllToCart}
-                  className="bg-blue-600 hover:bg-blue-700 text-white"
-                  size="sm"
+                  className="rounded-none h-12 px-6"
+                  size="lg"
                 >
                   <ShoppingCart className="w-4 h-4 mr-2" />
                   Add All to Cart
@@ -345,54 +372,83 @@ export default function WishlistPage() {
               )}
             </div>
 
-            <div className="flex items-center gap-2 border border-gray-300 dark:border-gray-600 rounded-lg p-1">
+            <div className="flex items-center gap-0 border border-border">
               <button
                 onClick={() => setViewMode("grid")}
-                className={`p-2 rounded ${viewMode === "grid" ? "bg-blue-600 text-white" : "text-gray-600 dark:text-gray-400"}`}
+                className={`p-3 border-r border-border last:border-r-0 transition-colors ${
+                  viewMode === "grid"
+                    ? "bg-background text-foreground"
+                    : "bg-background text-foreground hover:bg-muted"
+                }`}
               >
-                <Grid3x3 className="w-4 h-4" />
+                <Grid3x3 className="w-5 h-5" />
               </button>
               <button
                 onClick={() => setViewMode("list")}
-                className={`p-2 rounded ${viewMode === "list" ? "bg-blue-600 text-white" : "text-gray-600 dark:text-gray-400"}`}
+                className={`p-3 transition-colors ${
+                  viewMode === "list"
+                    ? "bg-foreground text-background"
+                    : "bg-background text-foreground hover:bg-muted"
+                }`}
               >
-                <List className="w-4 h-4" />
+                <List className="w-5 h-5" />
               </button>
             </div>
           </div>
         </div>
 
-        {/* Smart Reminders and Alerts */}
-        {(filteredProducts.some(p => toNumber(p.stock) > 0 && toNumber(p.stock) <= 5) || 
-          filteredProducts.some(p => getPriceChange(p).dropped)) && (
-          <div className="mb-6 space-y-3">
-            {filteredProducts.filter(p => toNumber(p.stock) > 0 && toNumber(p.stock) <= 5).length > 0 && (
-              <div className="p-4 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-lg">
-                <div className="flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-orange-600 dark:text-orange-400 flex-shrink-0 mt-0.5" />
+        {(filteredProducts.some(
+          (p) => toNumber(p.stock) > 0 && toNumber(p.stock) <= 5
+        ) ||
+          filteredProducts.some((p) => getPriceChange(p).dropped)) && (
+          <div className="mb-8 space-y-2">
+            {filteredProducts.filter(
+              (p) => toNumber(p.stock) > 0 && toNumber(p.stock) <= 5
+            ).length > 0 && (
+              <div className="p-6 border-2 border-foreground bg-background">
+                <div className="flex items-start gap-4">
+                  <AlertCircle className="w-6 h-6 flex-shrink-0 mt-0.5" />
                   <div>
-                    <h3 className="font-semibold text-orange-900 dark:text-orange-100 mb-1">
+                    <h3 className="text-xl font-bold uppercase mb-2 tracking-tight">
                       Low Stock Alert
                     </h3>
-                    <p className="text-sm text-orange-800 dark:text-orange-200">
-                      {filteredProducts.filter(p => toNumber(p.stock) > 0 && toNumber(p.stock) <= 5).length}{" "}
-                      {filteredProducts.filter(p => toNumber(p.stock) > 0 && toNumber(p.stock) <= 5).length === 1 ? "item" : "items"} in your wishlist have low stock! Don't miss out.
+                    <p className="text-sm text-muted-foreground font-mono">
+                      {
+                        filteredProducts.filter(
+                          (p) => toNumber(p.stock) > 0 && toNumber(p.stock) <= 5
+                        ).length
+                      }{" "}
+                      {filteredProducts.filter(
+                        (p) => toNumber(p.stock) > 0 && toNumber(p.stock) <= 5
+                      ).length === 1
+                        ? "ITEM"
+                        : "ITEMS"}{" "}
+                      IN YOUR WISHLIST HAVE LOW STOCK! DON'T MISS OUT.
                     </p>
                   </div>
                 </div>
               </div>
             )}
-            {filteredProducts.filter(p => getPriceChange(p).dropped).length > 0 && (
-              <div className="p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
-                <div className="flex items-start gap-3">
-                  <TrendingDown className="w-5 h-5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
+            {filteredProducts.filter((p) => getPriceChange(p).dropped).length >
+              0 && (
+              <div className="p-6 border-2 border-foreground bg-foreground text-background">
+                <div className="flex items-start gap-4">
+                  <TrendingDown className="w-6 h-6 flex-shrink-0 mt-0.5" />
                   <div>
-                    <h3 className="font-semibold text-green-900 dark:text-green-100 mb-1">
+                    <h3 className="text-xl font-bold uppercase mb-2 tracking-tight">
                       Price Drop Alert!
                     </h3>
-                    <p className="text-sm text-green-800 dark:text-green-200">
-                      {filteredProducts.filter(p => getPriceChange(p).dropped).length}{" "}
-                      {filteredProducts.filter(p => getPriceChange(p).dropped).length === 1 ? "item" : "items"} in your wishlist have dropped in price! Great time to buy.
+                    <p className="text-sm font-mono">
+                      {
+                        filteredProducts.filter(
+                          (p) => getPriceChange(p).dropped
+                        ).length
+                      }{" "}
+                      {filteredProducts.filter((p) => getPriceChange(p).dropped)
+                        .length === 1
+                        ? "ITEM"
+                        : "ITEMS"}{" "}
+                      IN YOUR WISHLIST HAVE DROPPED IN PRICE! GREAT TIME TO BUY.
                     </p>
                   </div>
                 </div>
@@ -401,10 +457,9 @@ export default function WishlistPage() {
           </div>
         )}
 
-        {/* Products Display */}
         {filteredProducts.length === 0 ? (
-          <div className="text-center py-16">
-            <p className="text-gray-600 dark:text-gray-400 text-lg">
+          <div className="text-center py-24 border-t border-b">
+            <p className="text-2xl text-muted-foreground font-mono uppercase tracking-widest">
               No items match your filters
             </p>
           </div>
@@ -412,8 +467,8 @@ export default function WishlistPage() {
           <div
             className={
               viewMode === "grid"
-                ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
-                : "space-y-4"
+                ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-px bg-background border border-border"
+                : "space-y-px bg-border border border-border"
             }
           >
             {filteredProducts.map((product) => {
@@ -425,40 +480,56 @@ export default function WishlistPage() {
               return (
                 <div
                   key={product.id}
-                  className={`bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-lg transition-shadow ${
-                    viewMode === "list" ? "flex" : ""
+                  className={`bg-background border border-border hover:bg-muted/50 transition-colors ${
+                    viewMode === "list" ? "flex" : "flex flex-col"
                   }`}
                 >
-                  {/* Image */}
                   <Link
-                    href={`/products/${product.id}`}
-                    className={`relative bg-gray-100 dark:bg-gray-700 overflow-hidden ${viewMode === "grid" ? "aspect-square w-full" : "w-48 h-48 flex-shrink-0"}`}
+                    href={`/explore/${product.id}`}
+                    className={`relative bg-muted overflow-hidden isolate ${
+                      viewMode === "grid"
+                        ? "aspect-[1/1] w-full"
+                        : "w-80 h-80 flex-shrink-0"
+                    }`}
                   >
                     <Image
                       src={product.images[0] || "/placeholder-product.jpg"}
                       alt={product.name}
                       fill
-                      className="object-cover p-2"
-                      sizes={viewMode === "grid" ? "(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw" : "192px"}
+                      className="object-cover p-4 group-hover:-translate-y-2 transition-transform duration-500"
+                      sizes={
+                        viewMode === "grid"
+                          ? "(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
+                          : "256px"
+                      }
                     />
                     {isRecentlyAdded(product.addedAt!) && (
-                      <div className="absolute top-2 left-2 bg-green-600 text-white px-2 py-1 rounded-full text-xs font-medium flex items-center gap-1">
+                      <div className="absolute top-2 left-2 z-10 bg-foreground text-background px-2 py-1 text-xs font-bold uppercase font-mono flex items-center gap-1 border-2 border-background">
                         <Sparkles className="w-3 h-3" />
-                        Recently Added
+                        New
                       </div>
                     )}
                     {product.salePrice && (
-                      <div className="absolute top-2 right-2 bg-red-600 text-white px-2 py-1 rounded-lg text-xs font-bold">
-                        {Math.round(((toNumber(product.price) - toNumber(product.salePrice)) / toNumber(product.price)) * 100)}% OFF
+                      <div className="absolute top-2 right-2 z-10 bg-foreground text-background px-2 py-1 text-xs font-bold uppercase font-mono border-2 border-background whitespace-nowrap">
+                        {Math.round(
+                          ((toNumber(product.price) -
+                            toNumber(product.salePrice)) /
+                            toNumber(product.price)) *
+                            100
+                        )}
+                        % OFF
                       </div>
                     )}
                   </Link>
 
-                  {/* Details */}
-                  <div className="p-4 flex-1">
-                    <div className="flex items-start justify-between mb-2">
-                      <Link href={`/products/${product.id}`}>
-                        <h3 className="font-semibold text-gray-900 dark:text-gray-100 line-clamp-2 hover:text-blue-600 dark:hover:text-blue-400">
+                  <div
+                    className={`flex-1 flex flex-col justify-between ${
+                      viewMode === "grid" ? "p-4" : "p-6"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between mb-4">
+                      <Link href={`/explore/${product.id}`}>
+                        <h3 className="text-xl font-bold uppercase line-clamp-2 tracking-tight hover:underline">
                           {product.name}
                         </h3>
                       </Link>
@@ -469,15 +540,15 @@ export default function WishlistPage() {
                               key={star}
                               className={`w-4 h-4 cursor-pointer ${
                                 star <= priorityValue
-                                  ? "fill-yellow-400 text-yellow-400"
-                                  : "text-gray-300 dark:text-gray-600"
+                                  ? "fill-foreground text-foreground"
+                                  : "text-muted-foreground"
                               }`}
                               onClick={() => setPriorityValue(star)}
                             />
                           ))}
                           <button
                             onClick={() => handleSavePriority(product.id)}
-                            className="ml-1 text-xs text-blue-600"
+                            className="ml-2 text-xs font-mono uppercase border border-border px-2 py-1 hover:bg-muted"
                           >
                             Save
                           </button>
@@ -488,15 +559,15 @@ export default function WishlistPage() {
                             setEditingPriority(product.id);
                             setPriorityValue(product.priority || 3);
                           }}
-                          className="flex items-center gap-0.5 text-xs"
+                          className="flex items-center gap-0.5"
                         >
                           {Array.from({ length: 5 }).map((_, i) => (
                             <Star
                               key={i}
                               className={`w-3 h-3 ${
                                 i < (product.priority || 3)
-                                  ? "fill-yellow-400 text-yellow-400"
-                                  : "text-gray-300 dark:text-gray-600"
+                                  ? "fill-foreground text-foreground"
+                                  : "text-muted-foreground"
                               }`}
                             />
                           ))}
@@ -504,81 +575,81 @@ export default function WishlistPage() {
                       )}
                     </div>
 
-                    {/* Price */}
-                    <div className="mb-2">
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                    <div className="mb-4">
+                      <div className="flex items-baseline gap-3">
+                        <span className="text-2xl font-bold font-mono">
                           {formatPrice(currentPrice)}
                         </span>
                         {product.salePrice && (
-                          <span className="text-lg text-gray-500 dark:text-gray-400 line-through">
+                          <span className="text-lg text-muted-foreground line-through font-mono">
                             {formatPrice(product.price)}
                           </span>
                         )}
                       </div>
                       {priceChange.dropped && (
-                        <div className="flex items-center gap-1 text-green-600 dark:text-green-400 text-sm font-medium">
+                        <div className="flex items-center gap-2 text-sm font-mono uppercase mt-2">
                           <TrendingDown className="w-4 h-4" />
-                          Price dropped {Math.abs(priceChange.percentage).toFixed(1)}%
+                          Price dropped{" "}
+                          {Math.abs(priceChange.percentage).toFixed(1)}%
                         </div>
                       )}
                     </div>
 
-                    {/* Stock Status & Alerts */}
-                    <div className="mb-3 space-y-1">
+                    <div className="mb-4 space-y-2">
                       {stock === 0 ? (
-                        <div className="flex items-center gap-2 text-red-600 dark:text-red-400 text-sm">
+                        <div className="flex items-center gap-2 text-sm font-mono uppercase border-2 border-foreground px-3 py-2 bg-background">
                           <AlertCircle className="w-4 h-4" />
                           Out of Stock
                         </div>
                       ) : stock <= 5 ? (
-                        <div className="flex items-center gap-2 text-orange-600 dark:text-orange-400 text-sm font-medium bg-orange-50 dark:bg-orange-900/20 px-2 py-1 rounded">
+                        <div className="flex items-center gap-2 text-sm font-bold uppercase border-2 border-foreground px-3 py-2 bg-foreground text-background">
                           <AlertCircle className="w-4 h-4" />
                           Only {stock} left!
                         </div>
                       ) : (
-                        <div className="text-sm text-green-600 dark:text-green-400">
+                        <div className="text-sm font-mono uppercase text-muted-foreground">
                           In Stock
                         </div>
                       )}
                     </div>
 
-                    {/* Notes */}
                     {editingNote === product.id ? (
-                      <div className="mb-3">
+                      <div className="mb-4">
                         <textarea
                           value={noteValue}
                           onChange={(e) => setNoteValue(e.target.value)}
                           placeholder="Add a note..."
                           rows={2}
-                          className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+                          className="w-full px-3 py-2 text-xs border-2 border-border bg-background text-foreground font-mono rounded-none focus:outline-none focus:ring-2 focus:ring-foreground"
                         />
-                        <button
-                          onClick={() => handleSaveNote(product.id)}
-                          className="text-xs text-blue-600 mr-2"
-                        >
-                          Save
-                        </button>
-                        <button
-                          onClick={() => {
-                            setEditingNote(null);
-                            setNoteValue("");
-                          }}
-                          className="text-xs text-gray-600 dark:text-gray-400"
-                        >
-                          Cancel
-                        </button>
+                        <div className="flex gap-2 mt-2">
+                          <button
+                            onClick={() => handleSaveNote(product.id)}
+                            className="text-xs font-mono uppercase border border-border px-3 py-1 hover:bg-muted"
+                          >
+                            Save
+                          </button>
+                          <button
+                            onClick={() => {
+                              setEditingNote(null);
+                              setNoteValue("");
+                            }}
+                            className="text-xs font-mono uppercase text-muted-foreground hover:underline"
+                          >
+                            Cancel
+                          </button>
+                        </div>
                       </div>
                     ) : (
-                      <div className="mb-3">
+                      <div className="mb-4">
                         {product.notes ? (
-                          <p className="text-xs text-gray-700 dark:text-gray-300 mb-1">
+                          <p className="text-xs text-muted-foreground mb-1 font-mono border-l-2 border-foreground pl-2">
                             {product.notes}
                           </p>
                         ) : (
                           <button
                             onClick={() => setEditingNote(product.id)}
-                            className="text-xs text-gray-600 dark:text-gray-400 hover:text-blue-600 flex items-center gap-1"
+                            className="text-xs text-muted-foreground hover:underline flex items-center gap-1 font-mono uppercase"
                           >
                             <MessageSquarePlus className="w-3 h-3" />
                             Add note
@@ -587,22 +658,21 @@ export default function WishlistPage() {
                       </div>
                     )}
 
-                    {/* Actions */}
                     <div className="flex gap-2">
                       <Button
                         onClick={() => handleMoveToCart(product)}
                         disabled={stock === 0}
-                        className="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-sm"
-                        size="sm"
+                        className="flex-1 rounded-none h-12 font-mono uppercase"
+                        size="lg"
                       >
-                        <ShoppingCart className="w-4 h-4 mr-1" />
+                        <ShoppingCart className="w-4 h-4 mr-2" />
                         {stock === 0 ? "Out" : "Cart"}
                       </Button>
                       <Button
                         onClick={() => removeItem(product.id)}
                         variant="outline"
-                        size="sm"
-                        className="border-red-300 text-red-600 hover:bg-red-50 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-900/20"
+                        size="lg"
+                        className="rounded-none h-12 border-2 border-foreground hover:bg-foreground hover:text-background"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
@@ -615,28 +685,34 @@ export default function WishlistPage() {
         )}
       </div>
 
-      {/* Share Dialog */}
       <Dialog open={showShareDialog} onOpenChange={setShowShareDialog}>
-        <DialogContent>
+        <DialogContent className="rounded-none border-2 border-foreground">
           <DialogHeader>
-            <DialogTitle>Share Your Wishlist</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-2xl font-bold uppercase tracking-tight">
+              Share Your Wishlist
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground font-mono uppercase">
               Share your wishlist with friends and family
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
+          <div className="space-y-6 py-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Wishlist Link</label>
+              <label className="text-sm font-bold uppercase font-mono tracking-widest">
+                Wishlist Link
+              </label>
               <div className="flex gap-2">
                 <input
                   type="text"
                   readOnly
-                  value={typeof window !== "undefined" ? window.location.href : ""}
-                  className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm"
+                  value={
+                    typeof window !== "undefined" ? window.location.href : ""
+                  }
+                  className="flex-1 px-4 py-3 border-2 border-border bg-background text-foreground font-mono text-sm rounded-none focus:outline-none focus:ring-2 focus:ring-foreground"
                 />
                 <Button
                   variant="outline"
-                  size="sm"
+                  size="lg"
+                  className="rounded-none h-12 px-6"
                   onClick={() => handleShare("copy")}
                 >
                   <Copy className="w-4 h-4" />
@@ -644,41 +720,48 @@ export default function WishlistPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium">Share on social media</label>
+              <label className="text-sm font-bold uppercase font-mono tracking-widest">
+                Share on social media
+              </label>
               <div className="flex gap-2">
                 <Button
                   variant="outline"
-                  className="flex-1"
+                  className="flex-1 rounded-none h-12 font-mono uppercase"
                   onClick={() => handleShare("facebook")}
                 >
-                  <Facebook className="w-4 h-4 mr-2 text-blue-600" />
+                  <Facebook className="w-4 h-4 mr-2" />
                   Facebook
                 </Button>
                 <Button
                   variant="outline"
-                  className="flex-1"
+                  className="flex-1 rounded-none h-12 font-mono uppercase"
                   onClick={() => handleShare("twitter")}
                 >
-                  <Twitter className="w-4 h-4 mr-2 text-blue-400" />
+                  <Twitter className="w-4 h-4 mr-2" />
                   Twitter
                 </Button>
               </div>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowShareDialog(false)}>
+            <Button
+              variant="outline"
+              className="rounded-none"
+              onClick={() => setShowShareDialog(false)}
+            >
               Close
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Gift Mode Dialog */}
       <Dialog open={showGiftDialog} onOpenChange={setShowGiftDialog}>
-        <DialogContent>
+        <DialogContent className="rounded-none border-2 border-foreground">
           <DialogHeader>
-            <DialogTitle>Gift Request Mode</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-2xl font-bold uppercase tracking-tight">
+              Gift Request Mode
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground font-mono uppercase">
               Add a personal message for gift givers
             </DialogDescription>
           </DialogHeader>
@@ -688,25 +771,31 @@ export default function WishlistPage() {
               value={shareMessage}
               onChange={(e) => setShareMessage(e.target.value)}
               rows={4}
+              className="rounded-none border-2 border-border font-mono focus:ring-2 focus:ring-foreground"
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowGiftDialog(false)}>
+            <Button
+              variant="outline"
+              className="rounded-none"
+              onClick={() => setShowGiftDialog(false)}
+            >
               Cancel
             </Button>
             <Button
               onClick={() => {
-                alert("Gift mode activated! Your message will be visible when sharing your wishlist.");
+                alert(
+                  "Gift mode activated! Your message will be visible when sharing your wishlist."
+                );
                 setShowGiftDialog(false);
               }}
-              className="bg-blue-600 hover:bg-blue-700"
+              className="rounded-none"
             >
               Activate
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </main>
   );
 }
-
