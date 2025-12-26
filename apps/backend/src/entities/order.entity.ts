@@ -50,6 +50,9 @@ export class Order {
     country: string;
   };
 
+  @Column({ nullable: true })
+  stripePaymentIntentId: string;
+
   @OneToMany(() => OrderItem, (item) => item.order, { cascade: true })
   items: OrderItem[];
 

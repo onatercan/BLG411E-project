@@ -13,6 +13,8 @@ import { useAuth } from "@/contexts/auth-context";
 import { useCart } from "@/contexts/cart-context";
 import { useCreateOrder } from "@/hooks/use-order";
 import { api } from "@/lib/api";
+import { StripeProvider } from "@/components/stripe/stripe-provider";
+import { CardInput } from "@/components/stripe/card-input";
 
 export default function CheckoutPage() {
   const { items, clearCart, totalPrice } = useCart();
@@ -21,6 +23,9 @@ export default function CheckoutPage() {
   const [addressId, setAddressId] = useState<string | null>(null);
   const [paymentMethodId, setPaymentMethodId] = useState<string | null>(null);
   const [showLoginDialog, setShowLoginDialog] = useState(false);
+  const [paymentIntentClientSecret, setPaymentIntentClientSecret] =
+    useState<string | null>(null);
+  const [orderId, setOrderId] = useState<string | null>(null);
 
   const addressesQuery = useQuery({
     queryKey: ["addresses"],
@@ -60,11 +65,8 @@ export default function CheckoutPage() {
       alert("Please select a shipping address");
       return;
     }
-    if (!paymentMethodId) {
-      alert("Please select a payment method");
-      return;
-    }
     try {
+      // First create the order
       const order = await createOrder({
         shippingAddress: {
           street: selectedAddress.street,
@@ -81,13 +83,26 @@ export default function CheckoutPage() {
         })),
         totalAmount: totals.total,
       });
-      clearCart();
-      router.push(`/orders/${order.id}`);
+
+      setOrderId(order.id);
+
+      // Then create payment intent
+      const response = await api.stripe.createPaymentIntent({
+        orderId: order.id,
+        amount: totals.total,
+      });
+
+      setPaymentIntentClientSecret(response.clientSecret);
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Failed to place order";
       alert(message);
     }
+  };
+
+  const handlePaymentSuccess = async (paymentIntentId: string) => {
+    clearCart();
+    router.push(`/orders/${orderId}`);
   };
 
   return (
@@ -100,10 +115,30 @@ export default function CheckoutPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
             <AddressSelector value={addressId} onChange={setAddressId} />
-            <PaymentSelector
-              value={paymentMethodId}
-              onChange={setPaymentMethodId}
-            />
+            {!paymentIntentClientSecret && (
+              <PaymentSelector
+                value={paymentMethodId}
+                onChange={setPaymentMethodId}
+              />
+            )}
+            {paymentIntentClientSecret && (
+              <Card className="rounded-none">
+                <CardHeader>
+                  <CardTitle className="text-xl uppercase tracking-wider">
+                    Payment Information
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <StripeProvider clientSecret={paymentIntentClientSecret}>
+                    <CardInput
+                      onSuccess={handlePaymentSuccess}
+                      onError={(error) => alert(error)}
+                      isLoading={isPlacingOrder}
+                    />
+                  </StripeProvider>
+                </CardContent>
+              </Card>
+            )}
           </div>
 
           <div className="lg:col-span-1">
@@ -155,18 +190,21 @@ export default function CheckoutPage() {
                   ))}
                 </div>
 
-                <Button
-                  className="w-full rounded-none uppercase tracking-widest h-12 mt-4"
-                  disabled={
-                    isPlacingOrder ||
-                    items.length === 0 ||
-                    addressesQuery.isLoading ||
-                    paymentMethodsQuery.isLoading
-                  }
-                  onClick={handlePlaceOrder}
-                >
-                  {isPlacingOrder ? "Placing order..." : "Place Order"}
-                </Button>
+                {!paymentIntentClientSecret && (
+                  <Button
+                    className="w-full rounded-none uppercase tracking-widest h-12 mt-4"
+                    disabled={
+                      isPlacingOrder ||
+                      items.length === 0 ||
+                      !addressId ||
+                      addressesQuery.isLoading ||
+                      paymentMethodsQuery.isLoading
+                    }
+                    onClick={handlePlaceOrder}
+                  >
+                    {isPlacingOrder ? "Placing order..." : "Place Order"}
+                  </Button>
+                )}
               </CardContent>
             </Card>
           </div>

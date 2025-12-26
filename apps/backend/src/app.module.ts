@@ -10,6 +10,7 @@ import { PaymentMethodsModule } from './payment-methods/payment-methods.module';
 import { RafflesModule } from './raffles/raffles.module';
 import { BadgesModule } from './badges/badges.module';
 import { AuthMiddleware } from './auth/auth.middleware';
+import { StripeModule } from './stripe/stripe.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { AuthMiddleware } from './auth/auth.middleware';
     PaymentMethodsModule,
     RafflesModule,
     BadgesModule,
+    StripeModule,
   ],
   controllers: [],
   providers: [],
@@ -30,6 +32,10 @@ export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer
       .apply(AuthMiddleware)
+      .exclude(
+        { path: 'stripe/webhook', method: RequestMethod.POST },
+        { path: 'auth/(.*)', method: RequestMethod.ALL },
+      )
       .forRoutes({ path: '*', method: RequestMethod.ALL });
   }
 }

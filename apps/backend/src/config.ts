@@ -22,6 +22,11 @@ export const CONFIG = {
     autoLoadEntities: true,
     synchronize: false,
   },
+  STRIPE: {
+    secretKey: getEnv('STRIPE_SECRET_KEY', ''),
+    publicKey: getEnv('STRIPE_PUBLIC_KEY', ''),
+    webhookSecret: getEnv('STRIPE_WEBHOOK_SECRET', ''), // Optional for webhooks
+  },
 };
 
 if (process.env.NODE_ENV === 'development') {

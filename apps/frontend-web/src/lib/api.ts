@@ -531,6 +531,26 @@ export const api = {
       return handleResponse<{ raffle: Raffle }>(response);
     },
   },
+
+  stripe: {
+    async createPaymentIntent(data: {
+      orderId: string;
+      amount: number;
+    }): Promise<{ clientSecret: string; paymentIntentId: string }> {
+      const response = await fetch(`${BASE_URL}/stripe/create-payment-intent`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify(data),
+      });
+      return handleResponse<{
+        clientSecret: string;
+        paymentIntentId: string;
+      }>(response);
+    },
+  },
 };
 
 export { ApiError };
