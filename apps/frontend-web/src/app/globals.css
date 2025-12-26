@@ -228,17 +228,4 @@
   color: var(--accent-foreground);
 }
 
-[data-sonner-toast] [data-close-button] {
-  border-radius: 0px;
-  background: transparent;
-  color: var(--muted-foreground);
-  width: 20px;
-  height: 20px;
-  opacity: 0.7;
-}
-
-[data-sonner-toast] [data-close-button]:hover {
-  opacity: 1;
-  background: var(--accent);
-}
 

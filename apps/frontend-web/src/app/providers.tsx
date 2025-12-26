@@ -25,7 +25,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
                     borderRadius: 0,
                   },
                 }}
-                closeButton
+                closeButton={false}
               />
             </WishlistProvider>
           </CartProvider>
