@@ -315,6 +315,36 @@ async function seed() {
         averageRating: 4.9,
         totalReviews: 5,
       }),
+      productRepository.create({
+        name: 'Nike Custom 3D Sneaker',
+        shortDescription:
+          'Fully customizable 3D sneaker with interactive design experience.',
+        description:
+          'Experience the future of sneaker shopping with our interactive 3D customizable Nike sneaker. Customize colors, textures, and stickers in real-time. See your design come to life with our advanced 3D viewer. Perfect for those who want a unique, personalized sneaker experience.',
+        price: 200.0,
+        salePrice: 179.99,
+        images: [
+          'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800',
+          'https://images.unsplash.com/photo-1608231387042-66d1773070a5?w=800',
+        ],
+        category: 'Lifestyle',
+        tags: ['nike', '3d-model', 'customizable', 'interactive', 'lifestyle'],
+        specifications: {
+          Brand: 'Nike',
+          Model: 'Custom 3D Sneaker',
+          Color: 'Customizable',
+          Size: 'US 7-13',
+          Material: 'Premium Materials',
+          Weight: '350g',
+          Technology: '3D Customization Technology',
+        },
+        stock: 15,
+        shippingInfo:
+          'Custom orders take 5-7 business days. Free shipping on orders over $100.',
+        estimatedDeliveryDays: 7,
+        averageRating: 4.8,
+        totalReviews: 10,
+      }),
     ];
 
     // Convert arrays to comma-separated strings for simple-array columns
@@ -699,6 +729,79 @@ async function seed() {
         rating: 5,
         comment:
           'Perfect fit and unmatched comfort. Premium quality throughout.',
+      }),
+    );
+
+    reviews.push(
+      reviewRepository.create({
+        productId: savedProducts[8].id,
+        userId: savedUsers[0].id,
+        rating: 5,
+        comment:
+          'Amazing 3D customization experience! Being able to see my design in real-time was incredible.',
+      }),
+      reviewRepository.create({
+        productId: savedProducts[8].id,
+        userId: savedUsers[1].id,
+        rating: 5,
+        comment:
+          'The interactive 3D viewer is a game-changer. Love customizing every detail!',
+      }),
+      reviewRepository.create({
+        productId: savedProducts[8].id,
+        userId: savedUsers[2].id,
+        rating: 4,
+        comment:
+          'Great concept and execution. The customization options are extensive.',
+      }),
+      reviewRepository.create({
+        productId: savedProducts[8].id,
+        userId: savedUsers[3].id,
+        rating: 5,
+        comment:
+          'Best shopping experience ever! The 3D model looks exactly like the real product.',
+      }),
+      reviewRepository.create({
+        productId: savedProducts[8].id,
+        userId: savedUsers[0].id,
+        rating: 5,
+        comment:
+          'Perfect for creating unique designs. Quality matches the customization preview.',
+      }),
+      reviewRepository.create({
+        productId: savedProducts[8].id,
+        userId: savedUsers[1].id,
+        rating: 4,
+        comment:
+          'Love the interactive features. Would like to see more color options.',
+      }),
+      reviewRepository.create({
+        productId: savedProducts[8].id,
+        userId: savedUsers[2].id,
+        rating: 5,
+        comment:
+          'The 3D viewer helped me make the perfect design. Highly recommend!',
+      }),
+      reviewRepository.create({
+        productId: savedProducts[8].id,
+        userId: savedUsers[3].id,
+        rating: 5,
+        comment:
+          'Incredible technology. Being able to customize in 3D before ordering is amazing.',
+      }),
+      reviewRepository.create({
+        productId: savedProducts[8].id,
+        userId: savedUsers[0].id,
+        rating: 4,
+        comment:
+          'Great product and customization experience. Delivery took a bit longer but worth it.',
+      }),
+      reviewRepository.create({
+        productId: savedProducts[8].id,
+        userId: savedUsers[1].id,
+        rating: 5,
+        comment:
+          'The future of sneaker shopping! The 3D model is incredibly detailed and accurate.',
       }),
     );
 
