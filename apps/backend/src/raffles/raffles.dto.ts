@@ -6,4 +6,3 @@ import {
 
 export class CreateRaffleDto extends createZodDto(CreateRaffleRequestSchema) {}
 export class UpdateRaffleDto extends createZodDto(UpdateRaffleRequestSchema) {}
-

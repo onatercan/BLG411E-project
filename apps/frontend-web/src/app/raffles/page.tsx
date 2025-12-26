@@ -28,148 +28,10 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/auth-context";
-
-import Shoe4 from "@/assets/Shoe4.png";
-import Shoe5 from "@/assets/Shoe5.png";
-import Shoe6 from "@/assets/Shoe6.png";
-import Shoe7 from "@/assets/Shoe7.png";
-import Shoe8 from "@/assets/Shoe8.png";
-
-const sneakerRaffles = [
-  {
-    id: "raffle-1",
-    name: "Nike Air Jordan 1 Retro High OG",
-    brand: "Nike",
-    model: "Air Jordan 1",
-    releaseAt: "2026-02-29T17:00:00.000Z",
-    releaseDate: "Feb 29, 2026 – 09:00 PST",
-    description:
-      "Classic silhouette with premium leather construction. Limited release.",
-    image: Shoe4,
-    entryPrice: 180,
-    xpReward: 50,
-    requiredLevel: "Hobbyist",
-  },
-  {
-    id: "raffle-2",
-    name: "Adidas Yeezy Boost 350 V2",
-    brand: "Adidas",
-    model: "Yeezy Boost 350 V2",
-    releaseAt: "2026-03-15T15:00:00.000Z",
-    releaseDate: "Mar 15, 2026 – 10:00 EST",
-    description:
-      "Ultra-comfortable primeknit upper with responsive Boost midsole.",
-    image: Shoe5,
-    entryPrice: 220,
-    xpReward: 75,
-    requiredLevel: "Enthusiast",
-  },
-  {
-    id: "raffle-3",
-    name: "Nike Dunk Low Retro",
-    brand: "Nike",
-    model: "Dunk Low",
-    releaseAt: "2026-03-28T20:00:00.000Z",
-    releaseDate: "Mar 28, 2026 – 12:00 PST",
-    description:
-      "Timeless design meets modern comfort. Perfect for everyday wear.",
-    image: Shoe6,
-    entryPrice: 120,
-    xpReward: 50,
-    requiredLevel: "Hobbyist",
-  },
-  {
-    id: "raffle-prev-1",
-    name: "Nike Air Max 97 'Silver Bullet'",
-    brand: "Nike",
-    model: "Air Max 97",
-    status: "ended",
-    releaseAt: "2025-10-05T16:00:00.000Z",
-    releaseDate: "Oct 05, 2025 – 09:00 PST",
-    description: "A retro icon. This raffle has ended.",
-    image: Shoe7,
-    entryPrice: 190,
-    xpReward: 40,
-    requiredLevel: "Hobbyist",
-  },
-  {
-    id: "raffle-prev-2",
-    name: "Adidas Samba OG 'Black/White'",
-    brand: "Adidas",
-    model: "Samba OG",
-    status: "ended",
-    releaseAt: "2025-11-20T15:00:00.000Z",
-    releaseDate: "Nov 20, 2025 – 10:00 EST",
-    description: "Classic terrace staple. This raffle has ended.",
-    image: Shoe8,
-    entryPrice: 110,
-    xpReward: 25,
-    requiredLevel: "Hobbyist",
-  },
-];
-
-const eventRaffles = [
-  {
-    id: "event-1",
-    title: "Sneakerhead Meetup",
-    location: "Brooklyn Warehouse 212",
-    eventAt: "2026-03-01T18:00:00.000Z",
-    date: "Mar 01, 2026",
-    description:
-      "Connect with fellow collectors, trade stories, and discover rare finds.",
-    image:
-      "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1600&q=80",
-    entryPrice: 15,
-    capacity: 120,
-    xpReward: 100,
-    requiredLevel: "Hobbyist",
-  },
-  {
-    id: "event-2",
-    title: "DJ Party & Sneaker Showcase",
-    location: "Kadıköy Ferry Terminal",
-    eventAt: "2026-03-20T18:00:00.000Z",
-    date: "Mar 20, 2026",
-    description:
-      "Night of music, exclusive drops, and streetwear culture celebration.",
-    image:
-      "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1600&q=80",
-    entryPrice: 40,
-    capacity: 300,
-    xpReward: 150,
-    requiredLevel: "Enthusiast",
-  },
-  {
-    id: "event-prev-1",
-    title: "Archive Pop-Up & Trade Night",
-    location: "Shoreditch Gallery",
-    status: "ended",
-    eventAt: "2025-09-12T18:00:00.000Z",
-    date: "Sep 12, 2025",
-    description: "A past community pop-up focused on vintage pairs and trades.",
-    image:
-      "https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=1600&q=80",
-    entryPrice: 20,
-    capacity: 180,
-    xpReward: 120,
-    requiredLevel: "Hobbyist",
-  },
-  {
-    id: "event-prev-2",
-    title: "Collectors Breakfast Meetup",
-    location: "Berlin Mitte Café",
-    status: "ended",
-    eventAt: "2025-12-01T09:00:00.000Z",
-    date: "Dec 01, 2025",
-    description: "Coffee, stories, and a small showcase of rare finds.",
-    image:
-      "https://images.unsplash.com/photo-1529333166437-7750a6dd5a70?auto=format&fit=crop&w=1600&q=80",
-    entryPrice: 10,
-    capacity: 80,
-    xpReward: 80,
-    requiredLevel: "Hobbyist",
-  },
-];
+import { api } from "@/lib/api";
+import { Raffle } from "@shared/raffles";
+import { getImageUrl } from "@/lib/utils";
+import { Lock } from "lucide-react";
 
 function toMs(dateLike: string | undefined) {
   if (!dateLike) return null;
@@ -344,12 +206,11 @@ export default function RafflesPage() {
   const [timeFilter, setTimeFilter] = useState<"upcoming" | "previous">(
     "upcoming"
   );
-  const [activeRaffle, setActiveRaffle] = useState<
-    (typeof sneakerRaffles)[0] | null
-  >(null);
-  const [activeEvent, setActiveEvent] = useState<
-    (typeof eventRaffles)[0] | null
-  >(null);
+  const [raffles, setRaffles] = useState<Raffle[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [myEntries, setMyEntries] = useState<any[]>([]);
+  const [activeRaffle, setActiveRaffle] = useState<Raffle | null>(null);
+  const [activeEvent, setActiveEvent] = useState<Raffle | null>(null);
   const [raffleModalId, setRaffleModalId] = useState<string | null>(null);
   const [eventModalId, setEventModalId] = useState<string | null>(null);
 
@@ -380,14 +241,51 @@ export default function RafflesPage() {
     }
   }, []);
 
+  useEffect(() => {
+    async function loadRaffles() {
+      try {
+        setIsLoading(true);
+        const response = await api.raffles.getAll();
+        setRaffles(response.raffles);
+        if (user) {
+          const entriesResponse = await api.raffles.getMyEntries();
+          setMyEntries(entriesResponse.entries);
+        }
+      } catch (error) {
+        console.error("Failed to load raffles", error);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    loadRaffles();
+  }, [user]);
+
+  const levelOrder = {
+    Hobbyist: 0,
+    Enthusiast: 1,
+    Sneakerhead: 2,
+  };
+
+  const canAccessRaffle = (raffle: Raffle): boolean => {
+    if (!user) return false;
+    const userLevelOrder = levelOrder[user.level as keyof typeof levelOrder];
+    const raffleLevelOrder =
+      levelOrder[raffle.requiredLevel as keyof typeof levelOrder];
+    return userLevelOrder >= raffleLevelOrder;
+  };
+
+  const hasEnteredRaffle = (raffleId: string): boolean => {
+    return myEntries.some((entry) => entry.raffleId === raffleId);
+  };
+
   const filteredSneakerRaffles = useMemo(() => {
+    const sneakerRaffles = raffles.filter((r) => r.type === "sneaker");
     const withMeta = sneakerRaffles.map((r) => ({
       ...r,
-      __isPrevious: isPreviousHybrid(
-        (r as any).status,
-        (r as any).releaseAt
-      ),
-      __ms: toMs((r as any).releaseAt) ?? Number.POSITIVE_INFINITY,
+      __isPrevious: isPreviousHybrid(r.status, r.releaseDate),
+      __ms: toMs(r.releaseDate) ?? Number.POSITIVE_INFINITY,
+      __canAccess: canAccessRaffle(r),
+      __hasEntered: hasEnteredRaffle(r.id),
     }));
 
     const filtered = withMeta.filter((r) =>
@@ -395,18 +293,20 @@ export default function RafflesPage() {
     );
 
     filtered.sort((a, b) => {
-      // upcoming: soonest first; previous: most recent first
       return timeFilter === "previous" ? b.__ms - a.__ms : a.__ms - b.__ms;
     });
 
     return filtered;
-  }, [timeFilter]);
+  }, [timeFilter, raffles, user, myEntries]);
 
   const filteredEventRaffles = useMemo(() => {
+    const eventRaffles = raffles.filter((r) => r.type === "event");
     const withMeta = eventRaffles.map((e) => ({
       ...e,
-      __isPrevious: isPreviousHybrid((e as any).status, (e as any).eventAt),
-      __ms: toMs((e as any).eventAt) ?? Number.POSITIVE_INFINITY,
+      __isPrevious: isPreviousHybrid(e.status, e.eventDate),
+      __ms: toMs(e.eventDate) ?? Number.POSITIVE_INFINITY,
+      __canAccess: canAccessRaffle(e),
+      __hasEntered: hasEnteredRaffle(e.id),
     }));
 
     const filtered = withMeta.filter((e) =>
@@ -418,7 +318,7 @@ export default function RafflesPage() {
     });
 
     return filtered;
-  }, [timeFilter]);
+  }, [timeFilter, raffles, user, myEntries]);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -530,40 +430,66 @@ export default function RafflesPage() {
               </h2>
             </div>
             <div className="space-y-6">
-              {filteredSneakerRaffles.map((raffle: any) => {
-                const isEnded = raffle.__isPrevious;
-                return (
-                <div
-                  key={raffle.id}
-                  className="border border-border bg-background group hover:border-foreground transition-colors h-60 flex"
-                >
-                  <div className="relative w-48 flex-shrink-0 overflow-hidden bg-secondary">
-                    <Image
-                      src={raffle.image}
-                      alt={raffle.name}
-                      fill
-                      className={`object-contain group-hover:scale-105 transition-transform duration-300 rotate-270 ${
-                        isEnded ? "opacity-60" : ""
+              {isLoading ? (
+                <div className="text-center py-12">
+                  <p className="uppercase tracking-widest">Loading raffles...</p>
+                </div>
+              ) : filteredSneakerRaffles.length === 0 ? (
+                <div className="text-center py-12">
+                  <p className="uppercase tracking-widest text-muted-foreground">
+                    No raffles found
+                  </p>
+                </div>
+              ) : (
+                filteredSneakerRaffles.map((raffle: any) => {
+                  const isEnded = raffle.__isPrevious;
+                  const canAccess = raffle.__canAccess;
+                  const hasEntered = raffle.__hasEntered;
+                  return (
+                    <div
+                      key={raffle.id}
+                      className={`border border-border bg-background group hover:border-foreground transition-colors h-60 flex relative ${
+                        !canAccess ? "opacity-60 blur-sm" : ""
                       }`}
-                    />
-                    {isEnded && (
-                      <div className="absolute top-3 left-3 border border-border bg-background px-2 py-1 text-[10px] uppercase tracking-widest font-mono">
-                        Ended
+                    >
+                      {!canAccess && (
+                        <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/80">
+                          <Lock className="h-12 w-12 text-muted-foreground" />
+                        </div>
+                      )}
+                      <div className="relative w-48 flex-shrink-0 overflow-hidden bg-secondary">
+                        <Image
+                          src={getImageUrl(raffle.imageUrl)}
+                          alt={raffle.name}
+                          fill
+                          className={`object-contain group-hover:scale-105 transition-transform duration-300 rotate-270 ${
+                            isEnded ? "opacity-60" : ""
+                          }`}
+                        />
+                        {isEnded && (
+                          <div className="absolute top-3 left-3 border border-border bg-background px-2 py-1 text-[10px] uppercase tracking-widest font-mono">
+                            Ended
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                  <div className="flex-1 flex flex-col p-6">
-                    <div className="flex-1 space-y-2">
-                      <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground">
-                        {raffle.brand}
-                      </p>
-                      <h3 className="text-xl font-bold uppercase tracking-tight text-foreground">
-                        {raffle.name}
-                      </h3>
-                      <p className="text-xs font-mono text-muted-foreground">
-                        {raffle.releaseDate}
-                      </p>
-                    </div>
+                      <div className="flex-1 flex flex-col p-6">
+                        <div className="flex-1 space-y-2">
+                          <h3 className="text-xl font-bold uppercase tracking-tight text-foreground">
+                            {raffle.name}
+                          </h3>
+                          <p className="text-xs font-mono text-muted-foreground">
+                            {raffle.releaseDate
+                              ? new Date(raffle.releaseDate).toLocaleDateString(
+                                  "en-US",
+                                  {
+                                    month: "short",
+                                    day: "numeric",
+                                    year: "numeric",
+                                  }
+                                )
+                              : "TBD"}
+                          </p>
+                        </div>
                     <div className="flex items-center justify-between pt-4 border-t border-border">
                       <div className="space-y-1">
                         <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground">
@@ -592,12 +518,19 @@ export default function RafflesPage() {
                         <Button
                           variant="outline"
                           className="w-full mt-4 rounded-none uppercase tracking-wider border-border hover:bg-secondary text-error"
+                          disabled={!canAccess || isEnded}
                           onClick={() => {
                             setActiveRaffle(raffle);
                             setRaffleModalId(raffle.id);
                           }}
                         >
-                          {isEnded ? "View Details" : "Enter Raffle"}
+                          {!canAccess
+                            ? "Locked"
+                            : hasEntered
+                            ? "Entered"
+                            : isEnded
+                            ? "View Details"
+                            : "Enter Raffle"}
                         </Button>
                       </DialogTrigger>
                       <DialogContent className="!max-w-[60vw] sm:!max-w-[60vw]">
@@ -608,6 +541,8 @@ export default function RafflesPage() {
                           <DialogDescription className="uppercase tracking-wider font-mono text-xs">
                             {isEnded
                               ? "This raffle has ended."
+                              : !canAccess
+                              ? "You need a higher level to enter this raffle."
                               : "Enter the raffle for a chance to purchase this exclusive release at the listed price."}
                           </DialogDescription>
                         </DialogHeader>
@@ -615,7 +550,9 @@ export default function RafflesPage() {
                           <div className="bg-background p-6">
                             <div className="relative h-full min-h-[400px] w-auto overflow-hidden bg-secondary">
                               <Image
-                                src={(activeRaffle ?? raffle).image}
+                                src={getImageUrl(
+                                  (activeRaffle ?? raffle).imageUrl
+                                )}
                                 alt={(activeRaffle ?? raffle).name}
                                 fill
                                 className="object-contain"
@@ -626,10 +563,10 @@ export default function RafflesPage() {
                             <div className="flex-1 space-y-6">
                               <div>
                                 <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
-                                  Brand
+                                  Description
                                 </p>
-                                <p className="text-2xl font-bold uppercase tracking-tight">
-                                  {(activeRaffle ?? raffle).brand}
+                                <p className="text-sm font-mono uppercase tracking-wider">
+                                  {(activeRaffle ?? raffle).description}
                                 </p>
                               </div>
                               <div>
@@ -637,7 +574,15 @@ export default function RafflesPage() {
                                   Release Date
                                 </p>
                                 <p className="text-lg font-mono uppercase tracking-wider">
-                                  {(activeRaffle ?? raffle).releaseDate}
+                                  {(activeRaffle ?? raffle).releaseDate
+                                    ? new Date(
+                                        (activeRaffle ?? raffle).releaseDate
+                                      ).toLocaleDateString("en-US", {
+                                        month: "short",
+                                        day: "numeric",
+                                        year: "numeric",
+                                      })
+                                    : "TBD"}
                                 </p>
                               </div>
                               <div className="border-t border-border pt-4">
@@ -693,9 +638,32 @@ export default function RafflesPage() {
                               </Button>
                               <Button
                                 className="rounded-none uppercase tracking-wider"
-                                disabled={!user || isEnded}
+                                disabled={!user || isEnded || !canAccess || hasEntered}
+                                onClick={async () => {
+                                  if (!hasEntered && canAccess && user) {
+                                    try {
+                                      await api.raffles.enter(raffle.id);
+                                      const entriesResponse =
+                                        await api.raffles.getMyEntries();
+                                      setMyEntries(entriesResponse.entries);
+                                      setRaffleModalId(null);
+                                    } catch (error) {
+                                      alert(
+                                        error instanceof Error
+                                          ? error.message
+                                          : "Failed to enter raffle"
+                                      );
+                                    }
+                                  }
+                                }}
                               >
-                                {isEnded ? "Raffle Ended" : "Enter Raffle"}
+                                {!canAccess
+                                  ? "Locked"
+                                  : hasEntered
+                                  ? "Already Entered"
+                                  : isEnded
+                                  ? "Raffle Ended"
+                                  : "Enter Raffle"}
                               </Button>
                             </DialogFooter>
                           </div>
@@ -719,39 +687,59 @@ export default function RafflesPage() {
             <div className="space-y-6">
               {filteredEventRaffles.map((event: any) => {
                 const isEnded = event.__isPrevious;
+                const canAccess = event.__canAccess;
+                const hasEntered = event.__hasEntered;
                 return (
-                <div
-                  key={event.id}
-                  className="border border-border bg-background group hover:border-foreground transition-colors h-60 flex"
-                >
-                  <div className="relative w-48 flex-shrink-0 overflow-hidden bg-secondary">
-                    <Image
-                      src={event.image}
-                      alt={event.title}
-                      fill
-                      className={`object-cover group-hover:scale-105 transition-transform duration-300 ${
-                        isEnded ? "opacity-60" : ""
-                      }`}
-                    />
-                    {isEnded && (
-                      <div className="absolute top-3 left-3 border border-border bg-background px-2 py-1 text-[10px] uppercase tracking-widest font-mono">
-                        Ended
+                  <div
+                    key={event.id}
+                    className={`border border-border bg-background group hover:border-foreground transition-colors h-60 flex relative ${
+                      !canAccess ? "opacity-60 blur-sm" : ""
+                    }`}
+                  >
+                    {!canAccess && (
+                      <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/80">
+                        <Lock className="h-12 w-12 text-muted-foreground" />
                       </div>
                     )}
-                  </div>
-                  <div className="flex-1 flex flex-col p-6">
-                    <div className="flex-1 space-y-2">
-                      <h3 className="text-xl font-bold uppercase tracking-tight text-foreground">
-                        {event.title}
-                      </h3>
-                      <p className="text-xs font-mono text-muted-foreground flex items-center gap-2">
-                        <MapPin className="h-4 w-4 text-info" aria-hidden />
-                        {event.location}
-                      </p>
-                      <p className="text-xs font-mono text-muted-foreground">
-                        {event.date}
-                      </p>
+                    <div className="relative w-48 flex-shrink-0 overflow-hidden bg-secondary">
+                      <Image
+                        src={getImageUrl(event.imageUrl)}
+                        alt={event.name}
+                        fill
+                        className={`object-cover group-hover:scale-105 transition-transform duration-300 ${
+                          isEnded ? "opacity-60" : ""
+                        }`}
+                      />
+                      {isEnded && (
+                        <div className="absolute top-3 left-3 border border-border bg-background px-2 py-1 text-[10px] uppercase tracking-widest font-mono">
+                          Ended
+                        </div>
+                      )}
                     </div>
+                    <div className="flex-1 flex flex-col p-6">
+                      <div className="flex-1 space-y-2">
+                        <h3 className="text-xl font-bold uppercase tracking-tight text-foreground">
+                          {event.name}
+                        </h3>
+                        {event.location && (
+                          <p className="text-xs font-mono text-muted-foreground flex items-center gap-2">
+                            <MapPin className="h-4 w-4 text-info" aria-hidden />
+                            {event.location}
+                          </p>
+                        )}
+                        <p className="text-xs font-mono text-muted-foreground">
+                          {event.eventDate
+                            ? new Date(event.eventDate).toLocaleDateString(
+                                "en-US",
+                                {
+                                  month: "short",
+                                  day: "numeric",
+                                  year: "numeric",
+                                }
+                              )
+                            : "TBD"}
+                        </p>
+                      </div>
                     <div className="flex items-center justify-between pt-4 border-t border-border">
                       <div className="space-y-1">
                         <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground">
@@ -778,22 +766,31 @@ export default function RafflesPage() {
                         <Button
                           variant="outline"
                           className="w-full mt-4 rounded-none uppercase tracking-wider text-info border-info hover:bg-background"
+                          disabled={!canAccess || isEnded}
                           onClick={() => {
                             setActiveEvent(event);
                             setEventModalId(event.id);
                           }}
                         >
-                          {isEnded ? "View Details" : "Enter Raffle"}
+                          {!canAccess
+                            ? "Locked"
+                            : hasEntered
+                            ? "Entered"
+                            : isEnded
+                            ? "View Details"
+                            : "Enter Raffle"}
                         </Button>
                       </DialogTrigger>
                       <DialogContent className="!max-w-[60vw] sm:!max-w-[60vw]">
                         <DialogHeader>
                           <DialogTitle className="uppercase tracking-tighter">
-                            {activeEvent?.title ?? event.title}
+                            {activeEvent?.name ?? event.name}
                           </DialogTitle>
                           <DialogDescription className="uppercase tracking-wider font-mono text-xs">
                             {isEnded
                               ? "This event raffle has ended."
+                              : !canAccess
+                              ? "You need a higher level to enter this raffle."
                               : "Enter the raffle for a chance to attend this exclusive event."}
                           </DialogDescription>
                         </DialogHeader>
@@ -801,8 +798,10 @@ export default function RafflesPage() {
                           <div className="bg-background p-6">
                             <div className="relative aspect-video overflow-hidden bg-secondary border border-border">
                               <Image
-                                src={(activeEvent ?? event).image}
-                                alt={(activeEvent ?? event).title}
+                                src={getImageUrl(
+                                  (activeEvent ?? event).imageUrl
+                                )}
+                                alt={(activeEvent ?? event).name}
                                 fill
                                 className="object-cover"
                               />
@@ -819,39 +818,51 @@ export default function RafflesPage() {
                                 </p>
                               </div>
                               <div className="border-t border-border pt-4 space-y-4">
-                                <div>
-                                  <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2 flex items-center gap-2">
-                                    <MapPin
-                                      className="h-4 w-4 text-info"
-                                      aria-hidden
-                                    />
-                                    Location
-                                  </p>
-                                  <p className="text-lg font-mono uppercase tracking-wider">
-                                    {(activeEvent ?? event).location}
-                                  </p>
-                                </div>
-                                <div>
-                                  <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2 flex items-center gap-2">
-                                    <CalendarHeart
-                                      className="h-4 w-4 text-info"
-                                      aria-hidden
-                                    />
-                                    Date
-                                  </p>
-                                  <p className="text-lg font-mono uppercase tracking-wider">
-                                    {(activeEvent ?? event).date}
-                                  </p>
-                                </div>
-                                <div>
-                                  <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2 flex items-center gap-2">
-                                    <Users className="h-4 w-4" aria-hidden />
-                                    Capacity
-                                  </p>
-                                  <p className="text-lg font-mono uppercase tracking-wider">
-                                    {(activeEvent ?? event).capacity} attendees
-                                  </p>
-                                </div>
+                                {(activeEvent ?? event).location && (
+                                  <div>
+                                    <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2 flex items-center gap-2">
+                                      <MapPin
+                                        className="h-4 w-4 text-info"
+                                        aria-hidden
+                                      />
+                                      Location
+                                    </p>
+                                    <p className="text-lg font-mono uppercase tracking-wider">
+                                      {(activeEvent ?? event).location}
+                                    </p>
+                                  </div>
+                                )}
+                                {(activeEvent ?? event).eventDate && (
+                                  <div>
+                                    <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2 flex items-center gap-2">
+                                      <CalendarHeart
+                                        className="h-4 w-4 text-info"
+                                        aria-hidden
+                                      />
+                                      Date
+                                    </p>
+                                    <p className="text-lg font-mono uppercase tracking-wider">
+                                      {new Date(
+                                        (activeEvent ?? event).eventDate
+                                      ).toLocaleDateString("en-US", {
+                                        month: "short",
+                                        day: "numeric",
+                                        year: "numeric",
+                                      })}
+                                    </p>
+                                  </div>
+                                )}
+                                {(activeEvent ?? event).capacity && (
+                                  <div>
+                                    <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2 flex items-center gap-2">
+                                      <Users className="h-4 w-4" aria-hidden />
+                                      Capacity
+                                    </p>
+                                    <p className="text-lg font-mono uppercase tracking-wider">
+                                      {(activeEvent ?? event).capacity} attendees
+                                    </p>
+                                  </div>
+                                )}
                               </div>
                               <div className="grid grid-cols-2 gap-4 border-t border-border pt-4">
                                 <div>
@@ -897,9 +908,32 @@ export default function RafflesPage() {
                               </Button>
                               <Button
                                 className="rounded-none uppercase tracking-wider"
-                                disabled={!user || isEnded}
+                                disabled={!user || isEnded || !canAccess || hasEntered}
+                                onClick={async () => {
+                                  if (!hasEntered && canAccess && user) {
+                                    try {
+                                      await api.raffles.enter(event.id);
+                                      const entriesResponse =
+                                        await api.raffles.getMyEntries();
+                                      setMyEntries(entriesResponse.entries);
+                                      setEventModalId(null);
+                                    } catch (error) {
+                                      alert(
+                                        error instanceof Error
+                                          ? error.message
+                                          : "Failed to enter raffle"
+                                      );
+                                    }
+                                  }
+                                }}
                               >
-                                {isEnded ? "Event Ended" : "Enter Raffle"}
+                                {!canAccess
+                                  ? "Locked"
+                                  : hasEntered
+                                  ? "Already Entered"
+                                  : isEnded
+                                  ? "Event Ended"
+                                  : "Enter Raffle"}
                               </Button>
                             </DialogFooter>
                           </div>

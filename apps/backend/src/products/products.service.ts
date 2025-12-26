@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { Product } from '../entities/product.entity';
@@ -13,7 +17,6 @@ import {
 import * as fs from 'fs';
 import * as path from 'path';
 import { randomUUID } from 'crypto';
-import type { File } from 'multer';
 
 @Injectable()
 export class ProductsService {
@@ -37,27 +40,29 @@ export class ProductsService {
     inStock?: boolean,
     sortBy?: string,
     sortOrder: 'ASC' | 'DESC' = 'DESC',
+    isAdmin: boolean = false,
   ): Promise<{ products: Product[]; total: number }> {
-    const query = this.productRepository
-      .createQueryBuilder('product');
+    const query = this.productRepository.createQueryBuilder('product');
+
+    if (!isAdmin) {
+      query.where('product.isPublic = :isPublic', { isPublic: true });
+    }
 
     if (search) {
-      query.where(
+      const condition = isAdmin ? 'andWhere' : 'andWhere';
+      query[condition](
         '(product.name ILIKE :search OR product.description ILIKE :search OR product.shortDescription ILIKE :search)',
-        { search: `%${search}%` }
+        { search: `%${search}%` },
       );
     }
 
     if (category) {
-      if (search) {
-        query.andWhere('product.category = :category', { category });
-      } else {
-        query.where('product.category = :category', { category });
-      }
+      const condition = search || !isAdmin ? 'andWhere' : 'where';
+      query[condition]('product.category = :category', { category });
     }
 
     if (inStock !== undefined) {
-      const condition = search || category ? 'andWhere' : 'where';
+      const condition = search || category || !isAdmin ? 'andWhere' : 'where';
       if (inStock) {
         query[condition]('product.stock > 0');
       } else {
@@ -65,17 +70,25 @@ export class ProductsService {
       }
     }
 
-    const validSortFields = ['name', 'price', 'createdAt', 'averageRating', 'totalReviews'];
-    const sortField = validSortFields.includes(sortBy || '') ? sortBy : 'createdAt';
+    const validSortFields = [
+      'name',
+      'price',
+      'createdAt',
+      'averageRating',
+      'totalReviews',
+    ];
+    const sortField = validSortFields.includes(sortBy || '')
+      ? sortBy
+      : 'createdAt';
     const order = sortOrder === 'ASC' ? 'ASC' : 'DESC';
-    
+
     query.orderBy(`product.${sortField}`, order);
 
     const [products, total] = await query
       .take(limit)
       .skip(offset)
       .getManyAndCount();
-    
+
     return {
       products: this.mapProducts(products),
       total,
@@ -87,11 +100,11 @@ export class ProductsService {
       where: { id },
       relations: ['variants'],
     });
-    
+
     if (product) {
       return this.mapProduct(product);
     }
-    
+
     return product;
   }
 
@@ -119,16 +132,17 @@ export class ProductsService {
     const product = this.productRepository.create({
       ...productData,
       images: productData.images || [],
+      isPublic: productData.isPublic ?? true,
     });
-    
+
     const savedProduct = await this.productRepository.save(product);
 
     if (variants && variants.length > 0) {
-      const productVariants = variants.map(variant => 
+      const productVariants = variants.map((variant) =>
         this.productVariantRepository.create({
           ...variant,
           productId: savedProduct.id,
-        })
+        }),
       );
       await this.productVariantRepository.save(productVariants);
       savedProduct.variants = productVariants;
@@ -137,7 +151,10 @@ export class ProductsService {
     return savedProduct;
   }
 
-  async update(id: string, updateProductDto: UpdateProductDto): Promise<Product> {
+  async update(
+    id: string,
+    updateProductDto: UpdateProductDto,
+  ): Promise<Product> {
     const { variants, ...productData } = updateProductDto;
     const product = await this.findOne(id);
 
@@ -156,30 +173,35 @@ export class ProductsService {
       // If variant has ID, update it. If not, create it.
       // Also consider deletions?
       // For now, let's iterate and upsert.
-      
+
       // This logic can be complex. A simple strategy:
       // 1. If variant has ID, update.
       // 2. If no ID, create.
       // 3. (Optional) Delete variants not in the list? Maybe too aggressive for partial update.
       // Let's assume replacement of variants list if provided, or add/update.
-      // The Requirement says "Add variants... Update stock...". 
+      // The Requirement says "Add variants... Update stock...".
       // Let's implement upsert.
 
       for (const variantDto of variants) {
         if (variantDto.id) {
-            await this.productVariantRepository.update({ id: variantDto.id }, variantDto);
+          await this.productVariantRepository.update(
+            { id: variantDto.id },
+            variantDto,
+          );
         } else {
-            await this.productVariantRepository.save(
-                this.productVariantRepository.create({
-                    ...variantDto,
-                    productId: savedProduct.id
-                })
-            );
+          await this.productVariantRepository.save(
+            this.productVariantRepository.create({
+              ...variantDto,
+              productId: savedProduct.id,
+            }),
+          );
         }
       }
-      
+
       // Refresh variants
-      savedProduct.variants = await this.productVariantRepository.find({ where: { productId: savedProduct.id } });
+      savedProduct.variants = await this.productVariantRepository.find({
+        where: { productId: savedProduct.id },
+      });
     }
 
     return savedProduct;
@@ -260,7 +282,10 @@ export class ProductsService {
     });
   }
 
-  async getRecommendedProducts(productId: string, limit: number = 4): Promise<Product[]> {
+  async getRecommendedProducts(
+    productId: string,
+    limit: number = 4,
+  ): Promise<Product[]> {
     const currentProduct = await this.productRepository.findOne({
       where: { id: productId },
     });
@@ -271,7 +296,9 @@ export class ProductsService {
 
     const recommended = await this.productRepository
       .createQueryBuilder('product')
-      .where('product.category = :category', { category: currentProduct.category })
+      .where('product.category = :category', {
+        category: currentProduct.category,
+      })
       .andWhere('product.id != :productId', { productId })
       .orderBy('product.averageRating', 'DESC')
       .addOrderBy('product.totalReviews', 'DESC')
@@ -282,11 +309,17 @@ export class ProductsService {
   }
 
   private mapProducts(products: Product[]): Product[] {
-    return products.map(p => this.mapProduct(p));
+    return products.map((p) => this.mapProduct(p));
   }
 
-  async uploadFiles(files: File[]): Promise<string[]> {
-    const allowedMimeTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+  async uploadFiles(files: Express.Multer.File[]): Promise<string[]> {
+    const allowedMimeTypes = [
+      'image/jpeg',
+      'image/jpg',
+      'image/png',
+      'image/webp',
+      'image/gif',
+    ];
     const maxFileSize = 5 * 1024 * 1024; // 5MB
     const assetsDir = path.join(process.cwd(), 'assets');
 
@@ -299,13 +332,13 @@ export class ProductsService {
     for (const file of files) {
       if (!allowedMimeTypes.includes(file.mimetype)) {
         throw new BadRequestException(
-          `Invalid file type: ${file.mimetype}. Allowed types: jpg, png, webp, gif`
+          `Invalid file type: ${file.mimetype}. Allowed types: jpg, png, webp, gif`,
         );
       }
 
       if (file.size > maxFileSize) {
         throw new BadRequestException(
-          `File ${file.originalname} exceeds maximum size of 5MB`
+          `File ${file.originalname} exceeds maximum size of 5MB`,
         );
       }
 

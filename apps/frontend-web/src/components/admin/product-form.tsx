@@ -221,6 +221,18 @@ export function ProductForm({
             {...form.register("stock", { valueAsNumber: true })}
           />
         </div>
+
+        <div className="space-y-2 flex items-center gap-2 pt-6">
+          <input
+            type="checkbox"
+            id="isPublic"
+            {...form.register("isPublic")}
+            className="h-4 w-4"
+          />
+          <Label htmlFor="isPublic" className="cursor-pointer">
+            Public (visible in explore page)
+          </Label>
+        </div>
       </div>
 
       <div className="space-y-2">

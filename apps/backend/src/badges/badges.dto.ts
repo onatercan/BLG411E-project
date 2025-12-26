@@ -6,4 +6,3 @@ import {
 
 export class CreateBadgeDto extends createZodDto(CreateBadgeRequestSchema) {}
 export class UpdateBadgeDto extends createZodDto(UpdateBadgeRequestSchema) {}
-

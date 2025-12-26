@@ -7,13 +7,9 @@ import { UserBadge } from '../entities/user-badge.entity';
 import { AuthModule } from '../auth/auth.module';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([Badge, UserBadge]),
-    AuthModule,
-  ],
+  imports: [TypeOrmModule.forFeature([Badge, UserBadge]), AuthModule],
   controllers: [BadgesController, AdminBadgesController],
   providers: [BadgesService],
   exports: [BadgesService],
 })
 export class BadgesModule {}
-

@@ -45,4 +45,45 @@ export class UsersService {
       lastSeenAt: new Date(),
     });
   }
+
+  async awardXP(userId: string, amount: number): Promise<User> {
+    const user = await this.usersRepository.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new Error('User not found');
+    }
+
+    user.xp += amount;
+    await this.checkLevelUp(user);
+    return this.usersRepository.save(user);
+  }
+
+  async checkLevelUp(user: User): Promise<void> {
+    const levelThresholds = {
+      Hobbyist: 0,
+      Enthusiast: 1000,
+      Sneakerhead: 5000,
+    };
+
+    let newLevel: 'Hobbyist' | 'Enthusiast' | 'Sneakerhead' = user.level;
+
+    if (
+      user.xp >= levelThresholds.Sneakerhead &&
+      user.level !== 'Sneakerhead'
+    ) {
+      newLevel = 'Sneakerhead';
+    } else if (
+      user.xp >= levelThresholds.Enthusiast &&
+      user.level === 'Hobbyist'
+    ) {
+      newLevel = 'Enthusiast';
+    }
+
+    if (newLevel !== user.level) {
+      user.level = newLevel;
+    }
+  }
+
+  async findOneById(id: string): Promise<User | null> {
+    return await this.usersRepository.findOne({ where: { id } });
+  }
 }

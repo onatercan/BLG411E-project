@@ -9,6 +9,7 @@ import { Order, OrderStatus } from '../entities/order.entity';
 import { UpdateOrderStatusDto, CreateOrderDto } from './orders.dto';
 import { OrderItem } from '../entities/order-item.entity';
 import { ProductVariant } from '../entities/product-variant.entity';
+import { UsersService } from '../users/users.service';
 
 @Injectable()
 export class OrdersService {
@@ -21,6 +22,7 @@ export class OrdersService {
     private productVariantRepository: Repository<ProductVariant>,
     @InjectDataSource()
     private dataSource: DataSource,
+    private usersService: UsersService,
   ) {}
 
   async findAll(
@@ -171,10 +173,14 @@ export class OrdersService {
       );
       await manager.save(orderItemEntities);
 
-      return manager.findOne(Order, {
+      const finalOrder = (await manager.findOne(Order, {
         where: { id: savedOrder.id },
         relations: ['items', 'items.productVariant'],
-      }) as Promise<Order>;
+      })) as Order;
+
+      await this.usersService.awardXP(userId, 250);
+
+      return finalOrder;
     });
   }
 }

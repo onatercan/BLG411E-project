@@ -11,5 +11,3 @@ import { AddressesService } from './addresses.service';
   exports: [AddressesService],
 })
 export class AddressesModule {}
-
-

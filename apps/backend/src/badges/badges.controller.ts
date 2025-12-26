@@ -10,7 +10,12 @@ import {
   Request,
   NotFoundException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { BadgesService } from './badges.service';
 import { CreateBadgeDto, UpdateBadgeDto } from './badges.dto';
 import { RolesGuard, Roles } from '../auth/roles.guard';
@@ -106,4 +111,3 @@ export class AdminBadgesController {
     return { message: 'Badge deleted successfully' };
   }
 }
-

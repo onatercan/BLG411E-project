@@ -350,6 +350,20 @@ export const api = {
       },
     },
     raffles: {
+      async getAll(): Promise<{ raffles: Raffle[] }> {
+        const response = await fetch(`${BASE_URL}/admin/raffles`, {
+          method: "GET",
+          credentials: "include",
+        });
+        return handleResponse<{ raffles: Raffle[] }>(response);
+      },
+      async getById(id: string): Promise<{ raffle: Raffle }> {
+        const response = await fetch(`${BASE_URL}/raffles/${id}`, {
+          method: "GET",
+          credentials: "include",
+        });
+        return handleResponse<{ raffle: Raffle }>(response);
+      },
       async create(data: CreateRaffleRequest): Promise<{ raffle: Raffle }> {
         const response = await fetch(`${BASE_URL}/admin/raffles`, {
           method: "POST",
@@ -381,6 +395,18 @@ export const api = {
           credentials: "include",
         });
         return handleResponse<{ message: string }>(response);
+      },
+      async uploadFiles(files: File[]): Promise<{ files: string[] }> {
+        const formData = new FormData();
+        files.forEach((file) => {
+          formData.append("files", file);
+        });
+        const response = await fetch(`${BASE_URL}/admin/raffles/upload`, {
+          method: "POST",
+          credentials: "include",
+          body: formData,
+        });
+        return handleResponse<{ files: string[] }>(response);
       },
     },
     dashboard: {
@@ -561,6 +587,27 @@ export const api = {
         credentials: "include",
       });
       return handleResponse<{ raffle: Raffle }>(response);
+    },
+    async enter(raffleId: string): Promise<{ entry: any }> {
+      const response = await fetch(`${BASE_URL}/raffles/${raffleId}/enter`, {
+        method: "POST",
+        credentials: "include",
+      });
+      return handleResponse<{ entry: any }>(response);
+    },
+    async getMyEntries(): Promise<{ entries: any[] }> {
+      const response = await fetch(`${BASE_URL}/raffles/entries/my`, {
+        method: "GET",
+        credentials: "include",
+      });
+      return handleResponse<{ entries: any[] }>(response);
+    },
+    async purchase(raffleId: string): Promise<{ entry: any }> {
+      const response = await fetch(`${BASE_URL}/raffles/${raffleId}/purchase`, {
+        method: "POST",
+        credentials: "include",
+      });
+      return handleResponse<{ entry: any }>(response);
     },
   },
 };

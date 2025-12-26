@@ -54,4 +54,3 @@ export class BadgesService {
     await this.badgeRepository.remove(badge);
   }
 }
-

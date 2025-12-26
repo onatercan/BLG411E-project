@@ -19,4 +19,3 @@ import { ProductVariant } from '../entities/product-variant.entity';
   exports: [ProductsService],
 })
 export class ProductsModule {}
-

@@ -8,12 +8,25 @@ import {
   Param,
   UseGuards,
   NotFoundException,
+  Request,
+  UseInterceptors,
+  UploadedFiles,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+  ApiConsumes,
+  ApiBody,
+} from '@nestjs/swagger';
 import { RafflesService } from './raffles.service';
 import { CreateRaffleDto, UpdateRaffleDto } from './raffles.dto';
 import { RolesGuard, Roles } from '../auth/roles.guard';
 import { UserRole } from '../entities/user.entity';
+import { EnterRaffleRequestSchema } from '@shared/raffles';
+import { createZodDto } from 'nestjs-zod';
 
 @ApiTags('raffles')
 @Controller('raffles')
@@ -21,10 +34,13 @@ export class RafflesController {
   constructor(private readonly rafflesService: RafflesService) {}
 
   @Get()
+  @UseGuards(RolesGuard)
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Get all raffles' })
   @ApiResponse({ status: 200, description: 'List of raffles' })
-  async findAll() {
-    const raffles = await this.rafflesService.findAll();
+  async findAll(@Request() req) {
+    const userId = req.user?.id;
+    const raffles = await this.rafflesService.findAll(userId);
     return { raffles };
   }
 
@@ -38,6 +54,50 @@ export class RafflesController {
       throw new NotFoundException('Raffle not found');
     }
     return { raffle };
+  }
+
+  @Post(':id/enter')
+  @UseGuards(RolesGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Enter a raffle' })
+  @ApiResponse({ status: 201, description: 'Successfully entered raffle' })
+  @ApiResponse({ status: 403, description: 'User level too low' })
+  async enterRaffle(@Request() req, @Param('id') raffleId: string) {
+    if (!req.user) {
+      throw new NotFoundException('User not found');
+    }
+    const entry = await this.rafflesService.enterRaffle(req.user.id, raffleId);
+    return { entry };
+  }
+
+  @Get('entries/my')
+  @UseGuards(RolesGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get current user raffle entries' })
+  @ApiResponse({ status: 200, description: 'List of user entries' })
+  async getMyEntries(@Request() req) {
+    if (!req.user) {
+      throw new NotFoundException('User not found');
+    }
+    const entries = await this.rafflesService.getUserEntries(req.user.id);
+    return { entries };
+  }
+
+  @Post(':id/purchase')
+  @UseGuards(RolesGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Purchase raffle item as winner' })
+  @ApiResponse({ status: 200, description: 'Purchase successful' })
+  @ApiResponse({ status: 403, description: 'User is not the winner' })
+  async purchaseRaffleItem(@Request() req, @Param('id') raffleId: string) {
+    if (!req.user) {
+      throw new NotFoundException('User not found');
+    }
+    const entry = await this.rafflesService.handleWinnerPurchase(
+      raffleId,
+      req.user.id,
+    );
+    return { entry };
   }
 }
 
@@ -91,5 +151,34 @@ export class AdminRafflesController {
     await this.rafflesService.delete(id);
     return { message: 'Raffle deleted successfully' };
   }
-}
 
+  @Post('upload')
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @UseInterceptors(FilesInterceptor('files', 10))
+  @ApiBearerAuth()
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        files: {
+          type: 'array',
+          items: {
+            type: 'string',
+            format: 'binary',
+          },
+        },
+      },
+    },
+  })
+  @ApiOperation({ summary: 'Upload raffle images' })
+  @ApiResponse({ status: 200, description: 'Files uploaded successfully' })
+  @ApiResponse({ status: 400, description: 'Invalid file type or size' })
+  async uploadFiles(@UploadedFiles() files: Express.Multer.File[]) {
+    if (!files || files.length === 0) {
+      throw new NotFoundException('No files provided');
+    }
+    const filePaths = await this.rafflesService.uploadFiles(files);
+    return { files: filePaths };
+  }
+}

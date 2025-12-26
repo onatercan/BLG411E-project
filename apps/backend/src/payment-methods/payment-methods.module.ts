@@ -11,5 +11,3 @@ import { PaymentMethodsService } from './payment-methods.service';
   exports: [PaymentMethodsService],
 })
 export class PaymentMethodsModule {}
-
-

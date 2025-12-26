@@ -4,7 +4,6 @@ import { Repository, DataSource } from 'typeorm';
 import { ProductsService } from './products.service';
 import { Product } from '../entities/product.entity';
 import { Review } from '../entities/review.entity';
-import { Seller } from '../entities/seller.entity';
 import { User } from '../entities/user.entity';
 import { NotFoundException } from '@nestjs/common';
 
@@ -12,7 +11,6 @@ describe('ProductsService', () => {
   let service: ProductsService;
   let productRepository: Repository<Product>;
   let reviewRepository: Repository<Review>;
-  let sellerRepository: Repository<Seller>;
   let userRepository: Repository<User>;
   let dataSource: DataSource;
 
@@ -27,12 +25,6 @@ describe('ProductsService', () => {
 
   const mockReviewRepository = {
     find: jest.fn(),
-    findOne: jest.fn(),
-    create: jest.fn(),
-    save: jest.fn(),
-  };
-
-  const mockSellerRepository = {
     findOne: jest.fn(),
     create: jest.fn(),
     save: jest.fn(),
@@ -59,10 +51,6 @@ describe('ProductsService', () => {
           useValue: mockReviewRepository,
         },
         {
-          provide: getRepositoryToken(Seller),
-          useValue: mockSellerRepository,
-        },
-        {
           provide: getRepositoryToken(User),
           useValue: mockUserRepository,
         },
@@ -79,9 +67,6 @@ describe('ProductsService', () => {
     );
     reviewRepository = module.get<Repository<Review>>(
       getRepositoryToken(Review),
-    );
-    sellerRepository = module.get<Repository<Seller>>(
-      getRepositoryToken(Seller),
     );
     userRepository = module.get<Repository<User>>(getRepositoryToken(User));
     dataSource = module.get<DataSource>(DataSource);
@@ -134,7 +119,7 @@ describe('ProductsService', () => {
       expect(result).toEqual(mockProduct);
       expect(mockProductRepository.findOne).toHaveBeenCalledWith({
         where: { id: '1' },
-        relations: ['seller'],
+        relations: ['variants'],
       });
     });
 
@@ -153,22 +138,15 @@ describe('ProductsService', () => {
         name: 'New Product',
         description: 'Test description',
         price: 100,
-        sellerId: 'seller-1',
         images: [],
         stock: 10,
       };
-
-      const mockSeller = {
-        id: 'seller-1',
-        name: 'Test Seller',
-      } as Seller;
 
       const mockProduct = {
         id: '1',
         ...createProductDto,
       } as Product;
 
-      mockSellerRepository.findOne.mockResolvedValue(mockSeller);
       mockProductRepository.create.mockReturnValue(mockProduct);
       mockProductRepository.save.mockResolvedValue(mockProduct);
 
@@ -177,23 +155,6 @@ describe('ProductsService', () => {
       expect(result).toEqual(mockProduct);
       expect(mockProductRepository.create).toHaveBeenCalled();
       expect(mockProductRepository.save).toHaveBeenCalled();
-    });
-
-    it('should throw NotFoundException if seller not found', async () => {
-      const createProductDto = {
-        name: 'New Product',
-        description: 'Test description',
-        price: 100,
-        sellerId: 'non-existent',
-        images: [],
-        stock: 10,
-      };
-
-      mockSellerRepository.findOne.mockResolvedValue(null);
-
-      await expect(service.create(createProductDto)).rejects.toThrow(
-        NotFoundException,
-      );
     });
   });
 
@@ -208,7 +169,6 @@ describe('ProductsService', () => {
 
       const mockProduct = {
         id: productId,
-        sellerId: 'seller-1',
       } as Product;
 
       const mockUser = {
@@ -256,4 +216,3 @@ describe('ProductsService', () => {
     });
   });
 });
-

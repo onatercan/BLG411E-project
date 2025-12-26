@@ -10,9 +10,17 @@ import {
   UseGuards,
   UnauthorizedException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { PaymentMethodsService } from './payment-methods.service';
-import { CreatePaymentMethodDto, UpdatePaymentMethodDto } from './payment-methods.dto';
+import {
+  CreatePaymentMethodDto,
+  UpdatePaymentMethodDto,
+} from './payment-methods.dto';
 import { RolesGuard } from '../auth/roles.guard';
 
 @ApiTags('payment-methods')
@@ -29,7 +37,9 @@ export class PaymentMethodsController {
     if (!req.user) {
       throw new UnauthorizedException('Unauthorized');
     }
-    const paymentMethods = await this.paymentMethodsService.findAllByUserId(req.user.id);
+    const paymentMethods = await this.paymentMethodsService.findAllByUserId(
+      req.user.id,
+    );
     return { paymentMethods };
   }
 
@@ -42,7 +52,10 @@ export class PaymentMethodsController {
     if (!req.user) {
       throw new UnauthorizedException('Unauthorized');
     }
-    const paymentMethod = await this.paymentMethodsService.findOne(id, req.user.id);
+    const paymentMethod = await this.paymentMethodsService.findOne(
+      id,
+      req.user.id,
+    );
     return { paymentMethod };
   }
 
@@ -50,7 +63,10 @@ export class PaymentMethodsController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create new payment method' })
   @ApiResponse({ status: 201, description: 'Payment method created' })
-  async create(@Request() req, @Body() createPaymentMethodDto: CreatePaymentMethodDto) {
+  async create(
+    @Request() req,
+    @Body() createPaymentMethodDto: CreatePaymentMethodDto,
+  ) {
     if (!req.user) {
       throw new UnauthorizedException('Unauthorized');
     }
@@ -95,5 +111,3 @@ export class PaymentMethodsController {
     return { message: 'Payment method deleted successfully' };
   }
 }
-
-

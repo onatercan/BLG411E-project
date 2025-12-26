@@ -77,6 +77,7 @@ export default function EditProductPage() {
     stock: product.stock,
     category: product.category || "",
     images: product.images,
+    isPublic: product.isPublic ?? true,
     // @ts-ignore - Variants might be populated in backend but types in shared lib are tricky sometimes
     variants: product.variants?.map(v => ({
         id: v.id,

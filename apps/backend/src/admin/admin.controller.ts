@@ -1,5 +1,10 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Roles, RolesGuard } from '../auth/roles.guard';
 import { UserRole } from '../entities/user.entity';
 import { AdminService } from './admin.service';
@@ -20,4 +25,3 @@ export class AdminController {
     return { stats };
   }
 }
-

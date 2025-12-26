@@ -26,4 +26,3 @@ export class Badge {
   @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;
 }
-

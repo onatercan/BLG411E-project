@@ -15,20 +15,6 @@ export const ProductVariantSchema = z.object({
 
 export type ProductVariant = z.infer<typeof ProductVariantSchema>;
 
-// Seller schemas
-export const SellerSchema = z.object({
-  id: z.string().uuid(),
-  name: z.string(),
-  email: z.string().email(),
-  rating: z.number().min(0).max(5),
-  description: z.string().nullable(),
-  totalReviews: z.number().int().min(0),
-  createdAt: z.string().datetime(),
-  updatedAt: z.string().datetime(),
-});
-
-export type Seller = z.infer<typeof SellerSchema>;
-
 // Product schemas
 export const ProductSchema = z.object({
   id: z.string().uuid(),
@@ -46,7 +32,7 @@ export const ProductSchema = z.object({
   estimatedDeliveryDays: z.number().int().nullable().optional(),
   averageRating: z.number().min(0).max(5),
   totalReviews: z.number().int().min(0),
-  seller: SellerSchema.optional(),
+  isPublic: z.boolean().default(true),
   variants: z.array(ProductVariantSchema).optional(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
@@ -87,6 +73,7 @@ export const CreateProductRequestSchema = z.object({
   images: z.array(z.string()).optional().default([]),
   category: z.string().nullable().optional(),
   stock: z.number().int().min(0).default(0),
+  isPublic: z.boolean().default(true),
   variants: z.array(CreateProductVariantRequestSchema).optional().default([]),
 });
 
@@ -101,18 +88,11 @@ export const CreateReviewRequestSchema = z.object({
   comment: z.string().nullable().optional(),
 });
 
-export const CreateSellerRequestSchema = z.object({
-  name: z.string().min(1),
-  email: z.string().email(),
-  description: z.string().nullable().optional(),
-});
-
 // Response types
 export type CreateProductRequest = z.infer<typeof CreateProductRequestSchema>;
 export type CreateProductVariantRequest = z.infer<typeof CreateProductVariantRequestSchema>;
 export type UpdateProductRequest = z.infer<typeof UpdateProductRequestSchema>;
 export type CreateReviewRequest = z.infer<typeof CreateReviewRequestSchema>;
-export type CreateSellerRequest = z.infer<typeof CreateSellerRequestSchema>;
 
 // Product with reviews response
 export const ProductWithReviewsSchema = ProductSchema.extend({

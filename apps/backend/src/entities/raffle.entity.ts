@@ -2,9 +2,12 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  ManyToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { Product } from './product.entity';
+import { User } from './user.entity';
 
 export enum RaffleType {
   SNEAKER = 'sneaker',
@@ -64,10 +67,27 @@ export class Raffle {
   @Column({ type: 'enum', enum: RaffleStatus, default: RaffleStatus.ACTIVE })
   status: RaffleStatus;
 
+  @ManyToOne(() => Product, { nullable: true })
+  product: Product | null;
+
+  @Column({ nullable: true })
+  productId: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  winnerSelectionStartedAt: Date | null;
+
+  @ManyToOne(() => User, { nullable: true })
+  currentWinner: User | null;
+
+  @Column({ nullable: true })
+  currentWinnerId: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  winnerPurchaseDeadline: Date | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 
   @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;
 }
-

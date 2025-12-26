@@ -1,5 +1,10 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Roles, RolesGuard } from '../auth/roles.guard';
 import { UserRole } from '../entities/user.entity';
 import { UsersService } from './users.service';
@@ -26,7 +31,3 @@ export class UsersController {
     return { users, total };
   }
 }
-
-
-
-

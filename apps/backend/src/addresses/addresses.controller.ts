@@ -10,7 +10,12 @@ import {
   UseGuards,
   UnauthorizedException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { AddressesService } from './addresses.service';
 import { CreateAddressDto, UpdateAddressDto } from './addresses.dto';
 import { RolesGuard } from '../auth/roles.guard';
@@ -54,7 +59,10 @@ export class AddressesController {
     if (!req.user) {
       throw new UnauthorizedException('Unauthorized');
     }
-    const address = await this.addressesService.create(req.user.id, createAddressDto);
+    const address = await this.addressesService.create(
+      req.user.id,
+      createAddressDto,
+    );
     return { address };
   }
 
@@ -92,5 +100,3 @@ export class AddressesController {
     return { message: 'Address deleted successfully' };
   }
 }
-
-

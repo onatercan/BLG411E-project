@@ -50,5 +50,3 @@ export class PaymentMethod {
   @DeleteDateColumn({ type: 'timestamptz', nullable: true })
   deletedAt: Date | null;
 }
-
-

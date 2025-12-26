@@ -43,11 +43,7 @@ export class AdminService {
       now.getMonth() - 1,
       1,
     );
-    const previousMonthEnd = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      0,
-    );
+    const previousMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
 
     const [
       totalRevenue,
@@ -163,8 +159,7 @@ export class AdminService {
 
     const activeUsersChange =
       previousActiveUsers > 0
-        ? ((currentActiveUsers - previousActiveUsers) /
-            previousActiveUsers) *
+        ? ((currentActiveUsers - previousActiveUsers) / previousActiveUsers) *
           100
         : currentActiveUsers > 0
           ? 100
@@ -222,4 +217,3 @@ export class AdminService {
     return chartData;
   }
 }
-

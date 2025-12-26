@@ -5,16 +5,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-
-type Raffle = {
-  id: string;
-  type: "sneaker" | "event";
-  name: string;
-  status: string;
-  entryPrice: number;
-  xpReward: number;
-  requiredLevel: string;
-};
+import { api } from "@/lib/api";
+import { Raffle } from "@shared/raffles";
 
 export default function RafflesPage() {
   const [raffles, setRaffles] = useState<Raffle[]>([]);
@@ -27,10 +19,8 @@ export default function RafflesPage() {
 
   const loadRaffles = async () => {
     try {
-      // TODO: Replace with actual API call
-      // const data = await api.raffles.getAll();
-      // setRaffles(data.raffles);
-      setRaffles([]);
+      const data = await api.admin.raffles.getAll();
+      setRaffles(data.raffles);
     } catch (error) {
       console.error("Failed to load raffles", error);
     } finally {
@@ -41,8 +31,7 @@ export default function RafflesPage() {
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this raffle?")) return;
     try {
-      // TODO: Replace with actual API call
-      // await api.admin.raffles.delete(id);
+      await api.admin.raffles.delete(id);
       loadRaffles();
     } catch (error) {
       alert("Failed to delete raffle");

@@ -17,8 +17,14 @@ import {
   UploadedFiles,
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
-import type { File } from 'multer';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+  ApiConsumes,
+  ApiBody,
+} from '@nestjs/swagger';
 import { ProductsService } from './products.service';
 import { AuthService } from '../auth/auth.service';
 import {
@@ -42,6 +48,7 @@ export class ProductsController {
   @ApiOperation({ summary: 'Get all products' })
   @ApiResponse({ status: 200, description: 'List of products' })
   async findAll(
+    @Request() req,
     @Query('category') category?: string,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
@@ -50,6 +57,9 @@ export class ProductsController {
     @Query('sortBy') sortBy?: string,
     @Query('sortOrder') sortOrder?: 'ASC' | 'DESC',
   ) {
+    const isAdmin =
+      req.user?.roles?.includes(UserRole.ADMIN) ||
+      req.user?.roles?.includes(UserRole.STAFF);
     const result = await this.productsService.findAll(
       category,
       limit ? parseInt(limit, 10) : undefined,
@@ -58,6 +68,7 @@ export class ProductsController {
       inStock === 'true' ? true : inStock === 'false' ? false : undefined,
       sortBy,
       sortOrder,
+      isAdmin,
     );
     return result;
   }
@@ -83,9 +94,15 @@ export class ProductsController {
     },
   })
   @ApiOperation({ summary: 'Upload product images' })
-  @ApiResponse({ status: 200, description: 'Files uploaded successfully', type: UploadFilesResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Files uploaded successfully',
+    type: UploadFilesResponseDto,
+  })
   @ApiResponse({ status: 400, description: 'Invalid file type or size' })
-  async uploadFiles(@UploadedFiles() files: File[]): Promise<UploadFilesResponseDto> {
+  async uploadFiles(
+    @UploadedFiles() files: Express.Multer.File[],
+  ): Promise<UploadFilesResponseDto> {
     if (!files || files.length === 0) {
       throw new NotFoundException('No files provided');
     }

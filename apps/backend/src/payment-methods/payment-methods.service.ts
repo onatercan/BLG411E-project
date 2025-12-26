@@ -2,7 +2,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PaymentMethod } from '../entities/payment-method.entity';
-import { CreatePaymentMethodDto, UpdatePaymentMethodDto } from './payment-methods.dto';
+import {
+  CreatePaymentMethodDto,
+  UpdatePaymentMethodDto,
+} from './payment-methods.dto';
 
 @Injectable()
 export class PaymentMethodsService {
@@ -73,5 +76,3 @@ export class PaymentMethodsService {
     );
   }
 }
-
-

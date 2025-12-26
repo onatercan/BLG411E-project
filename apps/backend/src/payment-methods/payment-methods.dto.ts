@@ -1,4 +1,12 @@
-import { IsString, IsBoolean, IsOptional, IsNumber, MinLength, Min, Max } from 'class-validator';
+import {
+  IsString,
+  IsBoolean,
+  IsOptional,
+  IsNumber,
+  MinLength,
+  Min,
+  Max,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreatePaymentMethodDto {
@@ -83,5 +91,3 @@ export class UpdatePaymentMethodDto {
   @IsBoolean()
   isDefault?: boolean;
 }
-
-

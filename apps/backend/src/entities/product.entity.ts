@@ -56,10 +56,15 @@ export class Product {
   @Column({ default: 0 })
   totalReviews: number;
 
+  @Column({ default: true })
+  isPublic: boolean;
+
   @OneToMany(() => Review, (review) => review.product)
   reviews: Review[];
 
-  @OneToMany(() => ProductVariant, (variant) => variant.product, { cascade: true })
+  @OneToMany(() => ProductVariant, (variant) => variant.product, {
+    cascade: true,
+  })
   variants: ProductVariant[];
 
   @CreateDateColumn({ type: 'timestamptz' })
@@ -68,4 +73,3 @@ export class Product {
   @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;
 }
-

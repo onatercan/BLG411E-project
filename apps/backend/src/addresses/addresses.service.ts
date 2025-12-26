@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Address } from '../entities/address.entity';
@@ -30,7 +34,10 @@ export class AddressesService {
     return address;
   }
 
-  async create(userId: string, createAddressDto: CreateAddressDto): Promise<Address> {
+  async create(
+    userId: string,
+    createAddressDto: CreateAddressDto,
+  ): Promise<Address> {
     if (createAddressDto.isDefault) {
       await this.unsetDefaultAddresses(userId);
     }
@@ -70,5 +77,3 @@ export class AddressesService {
     );
   }
 }
-
-

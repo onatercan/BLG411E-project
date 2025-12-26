@@ -50,5 +50,3 @@ export class Address {
   @DeleteDateColumn({ type: 'timestamptz', nullable: true })
   deletedAt: Date | null;
 }
-
-
