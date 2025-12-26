@@ -46,8 +46,7 @@ export const ProductSchema = z.object({
   estimatedDeliveryDays: z.number().int().nullable().optional(),
   averageRating: z.number().min(0).max(5),
   totalReviews: z.number().int().min(0),
-  seller: SellerSchema,
-  sellerId: z.string().uuid(),
+  seller: SellerSchema.optional(),
   variants: z.array(ProductVariantSchema).optional(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
@@ -121,3 +120,10 @@ export const ProductWithReviewsSchema = ProductSchema.extend({
 });
 
 export type ProductWithReviews = z.infer<typeof ProductWithReviewsSchema>;
+
+// Upload response schema
+export const UploadFilesResponseSchema = z.object({
+  files: z.array(z.string()),
+});
+
+export type UploadFilesResponse = z.infer<typeof UploadFilesResponseSchema>;

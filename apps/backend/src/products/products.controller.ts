@@ -13,15 +13,19 @@ import {
   NotFoundException,
   UnauthorizedException,
   UseGuards,
+  UseInterceptors,
+  UploadedFiles,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
+import type { File } from 'multer';
 import { ProductsService } from './products.service';
 import { AuthService } from '../auth/auth.service';
 import {
   CreateProductDto,
   UpdateProductDto,
   CreateReviewDto,
-  CreateSellerDto,
+  UploadFilesResponseDto,
 } from './products.dto';
 import { RolesGuard, Roles } from '../auth/roles.guard';
 import { UserRole } from '../entities/user.entity';
@@ -56,6 +60,37 @@ export class ProductsController {
       sortOrder,
     );
     return result;
+  }
+
+  @Post('upload')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @UseInterceptors(FilesInterceptor('files', 10))
+  @ApiBearerAuth()
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        files: {
+          type: 'array',
+          items: {
+            type: 'string',
+            format: 'binary',
+          },
+        },
+      },
+    },
+  })
+  @ApiOperation({ summary: 'Upload product images' })
+  @ApiResponse({ status: 200, description: 'Files uploaded successfully', type: UploadFilesResponseDto })
+  @ApiResponse({ status: 400, description: 'Invalid file type or size' })
+  async uploadFiles(@UploadedFiles() files: File[]): Promise<UploadFilesResponseDto> {
+    if (!files || files.length === 0) {
+      throw new NotFoundException('No files provided');
+    }
+    const filePaths = await this.productsService.uploadFiles(files);
+    return { files: filePaths };
   }
 
   @Get(':id')
@@ -157,19 +192,5 @@ export class ProductsController {
       limit ? parseInt(limit, 10) : undefined,
     );
     return { products };
-  }
-}
-
-@ApiTags('sellers')
-@Controller('sellers')
-export class SellersController {
-  constructor(private readonly productsService: ProductsService) {}
-
-  @Post()
-  @ApiOperation({ summary: 'Create a new seller' })
-  @ApiResponse({ status: 201, description: 'Seller created' })
-  async create(@Body() createSellerDto: CreateSellerDto) {
-    const seller = await this.productsService.createSeller(createSellerDto);
-    return { seller };
   }
 }

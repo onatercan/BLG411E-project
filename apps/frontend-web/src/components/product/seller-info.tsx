@@ -4,10 +4,29 @@ import { Seller } from "@shared/products";
 import { Star, Mail } from "lucide-react";
 
 interface SellerInfoProps {
-  seller: Seller;
+  seller?: Seller;
 }
 
 export function SellerInfo({ seller }: SellerInfoProps) {
+  if (!seller) {
+    return (
+      <div className="p-6 rounded-lg border">
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+          Seller Information
+        </h3>
+        <div className="space-y-4">
+          <div>
+            <h4 className="font-medium text-gray-900 dark:text-gray-100 mb-1">
+              BrandBazaar
+            </h4>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              Your trusted marketplace for authentic products
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
   // Helper to safely convert to number
   const toNumber = (value: number | string | null | undefined): number => {
     if (value === null || value === undefined) return 0;

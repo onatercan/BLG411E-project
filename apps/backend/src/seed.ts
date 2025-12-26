@@ -1,7 +1,6 @@
 import 'reflect-metadata';
 import { AppDataSource } from './data-source';
 import { User, UserRole, UserStatus } from './entities/user.entity';
-import { Seller } from './entities/seller.entity';
 import { Product } from './entities/product.entity';
 import { Review } from './entities/review.entity';
 import bcrypt from 'bcrypt';
@@ -13,7 +12,6 @@ async function seed() {
     console.log('Database connected!');
 
     const userRepository = AppDataSource.getRepository(User);
-    const sellerRepository = AppDataSource.getRepository(Seller);
     const productRepository = AppDataSource.getRepository(Product);
     const reviewRepository = AppDataSource.getRepository(Review);
 
@@ -29,11 +27,6 @@ async function seed() {
       .createQueryBuilder()
       .delete()
       .from(Product)
-      .execute();
-    await sellerRepository
-      .createQueryBuilder()
-      .delete()
-      .from(Seller)
       .execute();
     await userRepository
       .createQueryBuilder()
@@ -84,34 +77,6 @@ async function seed() {
     const savedUsers = await userRepository.save(users);
     console.log(`Created ${savedUsers.length} users`);
 
-    // Create Sellers
-    console.log('Creating sellers...');
-    const sellers = [
-      sellerRepository.create({
-        name: 'Premium Footwear Co.',
-        email: 'sales@premiumfootwear.com',
-        rating: 4.5,
-        description: 'Your trusted source for high-quality designer shoes and sneakers.',
-        totalReviews: 120,
-      }),
-      sellerRepository.create({
-        name: 'Urban Style Boutique',
-        email: 'contact@urbanstyle.com',
-        rating: 4.8,
-        description: 'Trendy and fashionable footwear for the modern lifestyle.',
-        totalReviews: 85,
-      }),
-      sellerRepository.create({
-        name: 'Athletic Gear Pro',
-        email: 'info@athleticgear.com',
-        rating: 4.2,
-        description: 'Professional sports shoes and athletic footwear.',
-        totalReviews: 45,
-      }),
-    ];
-    const savedSellers = await sellerRepository.save(sellers);
-    console.log(`Created ${savedSellers.length} sellers`);
-
     // Create Products
     console.log('Creating products...');
     const products = [
@@ -141,7 +106,6 @@ async function seed() {
         stock: 25,
         shippingInfo: 'Free shipping on orders over $100. Ships within 1-2 business days.',
         estimatedDeliveryDays: 3,
-        sellerId: savedSellers[0].id,
         averageRating: 4.5,
         totalReviews: 12,
       }),
@@ -170,7 +134,6 @@ async function seed() {
         stock: 18,
         shippingInfo: 'Express shipping available. Standard shipping 2-3 business days.',
         estimatedDeliveryDays: 4,
-        sellerId: savedSellers[1].id,
         averageRating: 4.8,
         totalReviews: 8,
       }),
@@ -199,7 +162,6 @@ async function seed() {
         stock: 12,
         shippingInfo: 'Limited stock. Ships within 1 business day. Signature required.',
         estimatedDeliveryDays: 2,
-        sellerId: savedSellers[0].id,
         averageRating: 4.7,
         totalReviews: 15,
       }),
@@ -228,7 +190,6 @@ async function seed() {
         stock: 20,
         shippingInfo: 'Free shipping. Ships within 2-3 business days.',
         estimatedDeliveryDays: 5,
-        sellerId: savedSellers[2].id,
         averageRating: 4.3,
         totalReviews: 6,
       }),
@@ -257,7 +218,6 @@ async function seed() {
         stock: 50,
         shippingInfo: 'Fast and free shipping on all orders.',
         estimatedDeliveryDays: 3,
-        sellerId: savedSellers[1].id,
         averageRating: 4.6,
         totalReviews: 20,
       }),
@@ -286,7 +246,6 @@ async function seed() {
         stock: 35,
         shippingInfo: 'Standard shipping included. Express options available.',
         estimatedDeliveryDays: 4,
-        sellerId: savedSellers[2].id,
         averageRating: 4.4,
         totalReviews: 10,
       }),
@@ -315,7 +274,6 @@ async function seed() {
         stock: 40,
         shippingInfo: 'Free shipping. Ships within 1-2 business days.',
         estimatedDeliveryDays: 3,
-        sellerId: savedSellers[0].id,
         averageRating: 4.5,
         totalReviews: 18,
       }),
@@ -344,7 +302,6 @@ async function seed() {
         stock: 5,
         shippingInfo: 'Limited edition. Signature required. Ships within 1 business day.',
         estimatedDeliveryDays: 2,
-        sellerId: savedSellers[1].id,
         averageRating: 4.9,
         totalReviews: 5,
       }),
@@ -731,7 +688,6 @@ async function seed() {
     console.log('\n✅ Database seeded successfully!');
     console.log(`\nCreated:`);
     console.log(`- ${savedUsers.length} users`);
-    console.log(`- ${savedSellers.length} sellers`);
     console.log(`- ${savedProducts.length} products`);
     console.log(`- ${savedReviews.length} reviews`);
     console.log('\n📧 Test user credentials:');

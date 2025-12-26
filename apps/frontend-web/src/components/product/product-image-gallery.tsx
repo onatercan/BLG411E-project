@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Image from "next/image";
 import { ZoomIn } from "lucide-react";
 import ObjectCustomizer from "@/components/object-customizer/ObjectCustomizer";
+import { getImageUrl } from "@/lib/utils";
 
 interface ProductImageGalleryProps {
   images: string[];
@@ -16,7 +17,11 @@ export function ProductImageGallery({
   productName,
   tags = [],
 }: ProductImageGalleryProps) {
-  const [selectedImage, setSelectedImage] = useState(images[0] || "");
+  const processedImages = useMemo(() => {
+    return images.length > 0 ? images.map(getImageUrl) : ["/placeholder-product.jpg"];
+  }, [images]);
+  
+  const [selectedImage, setSelectedImage] = useState(processedImages[0] || "");
   const [isZoomed, setIsZoomed] = useState(false);
   const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
   const [showZoomHint, setShowZoomHint] = useState(true);
@@ -24,8 +29,7 @@ export function ProductImageGallery({
   const isSpecial = tags.includes("3d-model");
 
   // Use placeholder if no images
-  const displayImages =
-    images.length > 0 ? images : ["/placeholder-product.jpg"];
+  const displayImages = processedImages;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!isZoomed) return;
@@ -88,6 +92,7 @@ export function ProductImageGallery({
               }}
               sizes="(max-width: 768px) 100vw, 50vw"
               priority
+              unoptimized={true}
               onError={(e) => {
                 (e.target as HTMLImageElement).src =
                   "https://via.placeholder.com/600x600?text=No+Image";
@@ -127,6 +132,7 @@ export function ProductImageGallery({
                   fill
                   className="object-cover"
                   sizes="80px"
+                  unoptimized={true}
                   onError={(e) => {
                     (e.target as HTMLImageElement).src =
                       "https://via.placeholder.com/80x80?text=No+Image";

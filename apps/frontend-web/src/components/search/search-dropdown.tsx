@@ -8,6 +8,7 @@ import { Search, X } from "lucide-react";
 import Image from "next/image";
 import { api } from "@/lib/api";
 import type { Product } from "@shared/products";
+import { getImageUrl } from "@/lib/utils";
 
 export function SearchDropdown() {
   const router = useRouter();
@@ -149,11 +150,12 @@ export function SearchDropdown() {
               >
                 <div className="relative h-10 w-10 rounded-sm overflow-hidden bg-muted">
                   <Image
-                    src={product.images[0] || "/placeholder-product.jpg"}
+                    src={getImageUrl(product.images[0] || "/placeholder-product.jpg")}
                     alt={product.name}
                     fill
                     className="object-cover"
                     sizes="40px"
+                    unoptimized={true}
                   />
                 </div>
                 <div className="flex-1 min-w-0 flex items-center justify-between gap-2">

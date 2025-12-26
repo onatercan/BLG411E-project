@@ -3,9 +3,11 @@ import { AppModule } from './app.module';
 import { ZodValidationPipe, cleanupOpenApiDoc } from 'nestjs-zod';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { join } from 'path';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
   app.enableCors({
     origin: process.env.FRONTEND_URL ?? 'http://localhost:3000',
@@ -13,6 +15,10 @@ async function bootstrap() {
   });
   app.use(cookieParser());
   app.useGlobalPipes(new ZodValidationPipe());
+
+  app.useStaticAssets(join(process.cwd(), 'assets'), {
+    prefix: '/assets',
+  });
 
   const document = SwaggerModule.createDocument(
     app,

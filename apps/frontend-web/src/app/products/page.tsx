@@ -9,6 +9,7 @@ import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Search, X } from "lucide-react";
+import { getImageUrl } from "@/lib/utils";
 
 function TiltableProductCard({ product }: { product: Product }) {
   const cardRef = useRef<HTMLAnchorElement>(null);
@@ -70,11 +71,12 @@ function TiltableProductCard({ product }: { product: Product }) {
       />
       <div className="relative aspect-square w-full overflow-hidden p-8">
         <Image
-          src={product.images[0] || "/placeholder-product.jpg"}
+          src={getImageUrl(product.images[0] || "/placeholder-product.jpg")}
           alt={product.name}
           fill
           className="p-4 object-cover"
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          unoptimized={true}
         />
       </div>
       <div className="p-6 border-t border-muted mt-auto">

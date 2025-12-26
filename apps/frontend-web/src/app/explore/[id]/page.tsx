@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { RecentlyViewed } from "@/components/product/recently-viewed";
 import { ChevronDown } from "lucide-react";
+import { getImageUrl } from "@/lib/utils";
 
 const RECENTLY_VIEWED_KEY = "recently_viewed_products";
 
@@ -58,7 +59,7 @@ export default function ProductDetailPage() {
           style: "currency",
           currency: "USD",
         }).format(toNumber(finalPrice)),
-        image: product.images[0] || "",
+        image: getImageUrl(product.images[0] || ""),
       });
 
       // Keep only last 10

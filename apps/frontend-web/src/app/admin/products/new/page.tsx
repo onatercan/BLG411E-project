@@ -3,20 +3,37 @@
 import { ProductForm } from "@/components/admin/product-form";
 import { api } from "@/lib/api";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useRef } from "react";
 
 export default function NewProductPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const selectedFilesRef = useRef<File[]>([]);
+
+  const handleFilesSelected = (files: File[]) => {
+    selectedFilesRef.current = files;
+  };
 
   const handleSubmit = async (data: any) => {
     setIsLoading(true);
     try {
-      await api.admin.products.create(data);
+      let imageUrls: string[] = [];
+
+      if (selectedFilesRef.current.length > 0) {
+        const uploadResponse = await api.admin.products.uploadFiles(selectedFilesRef.current);
+        imageUrls = uploadResponse.files;
+      }
+
+      const productData = {
+        ...data,
+        images: imageUrls,
+      };
+
+      await api.admin.products.create(productData);
       router.push("/admin/products");
     } catch (error) {
       console.error("Failed to create product", error);
-      alert("Failed to create product. Ensure Seller ID is valid.");
+      alert("Failed to create product. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -32,7 +49,11 @@ export default function NewProductPage() {
       </div>
       
       <div className="bg-background border p-6 shadow-sm">
-        <ProductForm onSubmit={handleSubmit} isLoading={isLoading} />
+        <ProductForm 
+          onSubmit={handleSubmit} 
+          isLoading={isLoading} 
+          onFilesSelected={handleFilesSelected}
+        />
       </div>
     </div>
   );

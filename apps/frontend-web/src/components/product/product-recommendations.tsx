@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { api } from "@/lib/api";
 import { Product } from "@shared/products";
+import { getImageUrl } from "@/lib/utils";
 
 interface ProductRecommendationsProps {
   productId: string;
@@ -77,11 +78,12 @@ export function ProductRecommendations({
             >
               <div className="relative aspect-square w-full overflow-hidden mb-2">
                 <Image
-                  src={product.images[0] || "/placeholder-product.jpg"}
+                  src={getImageUrl(product.images[0] || "/placeholder-product.jpg")}
                   alt={product.name}
                   fill
                   className="object-cover"
                   sizes="160px"
+                  unoptimized={true}
                 />
               </div>
               <h4 className="font-medium text-xs line-clamp-2 mb-1">

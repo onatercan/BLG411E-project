@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Product } from "@shared/products";
+import { getImageUrl } from "@/lib/utils";
 
 interface ProductHeroSliderProps {
   products: Product[];
@@ -64,12 +65,13 @@ export function ProductHeroSlider({ products }: ProductHeroSliderProps) {
       >
         <div className="relative w-full h-full">
           <Image
-            src={currentProduct.images[0] || "/placeholder-product.jpg"}
+            src={getImageUrl(currentProduct.images[0] || "/placeholder-product.jpg")}
             alt={currentProduct.name}
             fill
             className="object-cover transition-opacity duration-700"
             priority
             sizes="100vw"
+            unoptimized={true}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/50 to-transparent" />
         </div>
@@ -77,7 +79,7 @@ export function ProductHeroSlider({ products }: ProductHeroSliderProps) {
         <div className="absolute bottom-0 left-0 right-0 p-8 md:p-12 lg:p-16">
           <div className="container mx-auto max-w-4xl">
             <p className="text-xs md:text-sm font-mono text-muted-foreground mb-2 uppercase tracking-widest">
-              {currentProduct.seller.name}
+              {currentProduct.seller?.name || "BrandBazaar"}
             </p>
             <h2 className="text-3xl md:text-5xl lg:text-6xl font-bold uppercase mb-4 text-foreground leading-tight">
               {currentProduct.name}

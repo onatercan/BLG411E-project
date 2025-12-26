@@ -137,7 +137,7 @@ export default function LegitCheckPage() {
               </div>
               <div className="flex justify-between">
                 <dt className="text-gray-500">Seller</dt>
-                <dd className="text-gray-900 dark:text-gray-100">{product.seller.name}</dd>
+                <dd className="text-gray-900 dark:text-gray-100">{product.seller?.name || "BrandBazaar"}</dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-gray-500">Focus area</dt>

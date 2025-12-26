@@ -291,6 +291,18 @@ export const api = {
         });
         return handleResponse<void>(response);
       },
+      async uploadFiles(files: File[]): Promise<{ files: string[] }> {
+        const formData = new FormData();
+        files.forEach((file) => {
+          formData.append("files", file);
+        });
+        const response = await fetch(`${BASE_URL}/products/upload`, {
+          method: "POST",
+          credentials: "include",
+          body: formData,
+        });
+        return handleResponse<{ files: string[] }>(response);
+      },
     },
     orders: {
       async getAll(params?: {

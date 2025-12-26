@@ -2,12 +2,10 @@ import {
   Column,
   CreateDateColumn,
   Entity,
-  ManyToOne,
   OneToMany,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { Seller } from './seller.entity';
 import { Review } from './review.entity';
 import { ProductVariant } from './product-variant.entity';
 
@@ -57,12 +55,6 @@ export class Product {
 
   @Column({ default: 0 })
   totalReviews: number;
-
-  @ManyToOne(() => Seller, (seller) => seller.products)
-  seller: Seller;
-
-  @Column()
-  sellerId: string;
 
   @OneToMany(() => Review, (review) => review.product)
   reviews: Review[];

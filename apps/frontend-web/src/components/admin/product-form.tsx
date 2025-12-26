@@ -12,7 +12,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Upload, X } from "lucide-react";
+import { useState, useRef } from "react";
+import { getImageUrl } from "@/lib/utils";
 
 type ProductFormValues = CreateProductRequest | UpdateProductRequest;
 
@@ -21,6 +23,7 @@ interface ProductFormProps {
   onSubmit: (data: ProductFormValues) => Promise<void>;
   isLoading?: boolean;
   isEdit?: boolean;
+  onFilesSelected?: (files: File[]) => void;
 }
 
 export function ProductForm({
@@ -28,6 +31,7 @@ export function ProductForm({
   onSubmit,
   isLoading,
   isEdit,
+  onFilesSelected,
 }: ProductFormProps) {
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(
@@ -47,6 +51,42 @@ export function ProductForm({
     control: form.control,
     name: "variants",
   });
+
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    const newFiles = [...selectedFiles, ...files];
+    setSelectedFiles(newFiles);
+
+    const newPreviews = files.map((file) => URL.createObjectURL(file));
+    setImagePreviews([...imagePreviews, ...newPreviews]);
+
+    if (onFilesSelected) {
+      onFilesSelected(newFiles);
+    }
+
+    if (e.target) {
+      e.target.value = "";
+    }
+  };
+
+  const handleRemoveFile = (index: number) => {
+    const newFiles = selectedFiles.filter((_, i) => i !== index);
+    const newPreviews = imagePreviews.filter((_, i) => i !== index);
+    setSelectedFiles(newFiles);
+    setImagePreviews(newPreviews);
+    if (imagePreviews[index]) {
+      URL.revokeObjectURL(imagePreviews[index]);
+    }
+    if (onFilesSelected) {
+      onFilesSelected(newFiles);
+    }
+  };
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
@@ -123,18 +163,70 @@ export function ProductForm({
       </div>
 
       <div className="space-y-2">
-        <Label>Images (URLs, comma separated)</Label>
-        <Input
-          placeholder="https://example.com/image1.jpg, https://example.com/image2.jpg"
-          onChange={(e) => {
-            const urls = e.target.value
-              .split(",")
-              .map((s) => s.trim())
-              .filter(Boolean);
-            form.setValue("images", urls);
-          }}
-          defaultValue={defaultValues?.images?.join(", ")}
-        />
+        <Label>Product Images</Label>
+        <div className="space-y-4">
+          <div className="flex items-center gap-4">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
+              multiple
+              onChange={handleFileSelect}
+              className="hidden"
+              id="file-upload"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => fileInputRef.current?.click()}
+              className="rounded-none uppercase"
+            >
+              <Upload className="mr-2 h-4 w-4" />
+              Select Images
+            </Button>
+            {selectedFiles.length > 0 && (
+              <span className="text-sm text-muted-foreground">
+                {selectedFiles.length} file{selectedFiles.length !== 1 ? "s" : ""} selected
+              </span>
+            )}
+          </div>
+          {imagePreviews.length > 0 && (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {imagePreviews.map((preview, index) => (
+                <div key={index} className="relative group">
+                  <img
+                    src={preview}
+                    alt={`Preview ${index + 1}`}
+                    className="w-full h-32 object-cover border border-border"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveFile(index)}
+                    className="absolute top-2 right-2 bg-destructive text-destructive-foreground rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          {isEdit && defaultValues?.images && defaultValues.images.length > 0 && (
+            <div className="space-y-2">
+              <Label className="text-sm text-muted-foreground">Existing Images</Label>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {defaultValues.images.map((url, index) => (
+                  <div key={index} className="relative">
+                    <img
+                      src={getImageUrl(url)}
+                      alt={`Existing ${index + 1}`}
+                      className="w-full h-32 object-cover border border-border"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="space-y-4 border-2 border-black p-4">

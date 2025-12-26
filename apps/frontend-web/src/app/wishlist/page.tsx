@@ -28,6 +28,7 @@ import {
 import Link from "next/link";
 import Image from "next/image";
 import { Product } from "@shared/products";
+import { getImageUrl } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -192,7 +193,7 @@ export default function WishlistPage() {
       productId: product.id,
       productName: product.name,
       price: typeof price === "number" ? price : parseFloat(price),
-      image: product.images[0] || "",
+      image: getImageUrl(product.images[0] || ""),
     });
   };
 
@@ -493,7 +494,7 @@ export default function WishlistPage() {
                     }`}
                   >
                     <Image
-                      src={product.images[0] || "/placeholder-product.jpg"}
+                      src={getImageUrl(product.images[0] || "/placeholder-product.jpg")}
                       alt={product.name}
                       fill
                       className="object-cover p-4 group-hover:-translate-y-2 transition-transform duration-500"
@@ -502,6 +503,7 @@ export default function WishlistPage() {
                           ? "(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
                           : "256px"
                       }
+                      unoptimized={true}
                     />
                     {isRecentlyAdded(product.addedAt!) && (
                       <div className="absolute top-2 left-2 z-10 bg-foreground text-background px-2 py-1 text-xs font-bold uppercase font-mono flex items-center gap-1 border-2 border-background">

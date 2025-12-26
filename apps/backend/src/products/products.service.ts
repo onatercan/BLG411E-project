@@ -1,17 +1,19 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { Product } from '../entities/product.entity';
 import { Review } from '../entities/review.entity';
-import { Seller } from '../entities/seller.entity';
 import { User } from '../entities/user.entity';
 import { ProductVariant } from '../entities/product-variant.entity';
 import {
   CreateProductDto,
   UpdateProductDto,
   CreateReviewDto,
-  CreateSellerDto,
 } from './products.dto';
+import * as fs from 'fs';
+import * as path from 'path';
+import { randomUUID } from 'crypto';
+import type { File } from 'multer';
 
 @Injectable()
 export class ProductsService {
@@ -22,8 +24,6 @@ export class ProductsService {
     private productVariantRepository: Repository<ProductVariant>,
     @InjectRepository(Review)
     private reviewRepository: Repository<Review>,
-    @InjectRepository(Seller)
-    private sellerRepository: Repository<Seller>,
     @InjectRepository(User)
     private userRepository: Repository<User>,
     private dataSource: DataSource,
@@ -39,8 +39,7 @@ export class ProductsService {
     sortOrder: 'ASC' | 'DESC' = 'DESC',
   ): Promise<{ products: Product[]; total: number }> {
     const query = this.productRepository
-      .createQueryBuilder('product')
-      .leftJoinAndSelect('product.seller', 'seller');
+      .createQueryBuilder('product');
 
     if (search) {
       query.where(
@@ -86,7 +85,7 @@ export class ProductsService {
   async findOne(id: string): Promise<Product | null> {
     const product = await this.productRepository.findOne({
       where: { id },
-      relations: ['seller', 'variants'],
+      relations: ['variants'],
     });
     
     if (product) {
@@ -99,7 +98,7 @@ export class ProductsService {
   async findOneWithReviews(id: string) {
     const product = await this.productRepository.findOne({
       where: { id },
-      relations: ['seller', 'reviews', 'reviews.user', 'variants'],
+      relations: ['reviews', 'reviews.user', 'variants'],
       order: {
         reviews: {
           createdAt: 'DESC',
@@ -191,16 +190,7 @@ export class ProductsService {
     if (!product) {
       throw new NotFoundException('Product not found');
     }
-    // Soft delete is implemented via @DeleteDateColumn in entity, so softRemove or softDelete
-    // But TypeORM repository.delete() is hard delete unless softDelete() is used.
-    // Product entity has @DeleteDateColumn? Let's check.
-    // Yes, deletedAt.
     await this.productRepository.softDelete(id);
-  }
-
-  async createSeller(createSellerDto: CreateSellerDto): Promise<Seller> {
-    const seller = this.sellerRepository.create(createSellerDto);
-    return this.sellerRepository.save(seller);
   }
 
   async createReview(
@@ -258,25 +248,6 @@ export class ProductsService {
         },
       );
 
-      const sellerReviews = await manager.find(Review, {
-        where: { product: { sellerId: product.sellerId } },
-        relations: ['product'],
-      });
-
-      const sellerRating =
-        sellerReviews.reduce((sum, r) => sum + r.rating, 0) /
-        sellerReviews.length;
-      const sellerTotalReviews = sellerReviews.length;
-
-      await manager.update(
-        Seller,
-        { id: product.sellerId },
-        {
-          rating: Math.round(sellerRating * 100) / 100,
-          totalReviews: sellerTotalReviews,
-        },
-      );
-
       return savedReview;
     });
   }
@@ -300,7 +271,6 @@ export class ProductsService {
 
     const recommended = await this.productRepository
       .createQueryBuilder('product')
-      .leftJoinAndSelect('product.seller', 'seller')
       .where('product.category = :category', { category: currentProduct.category })
       .andWhere('product.id != :productId', { productId })
       .orderBy('product.averageRating', 'DESC')
@@ -313,6 +283,43 @@ export class ProductsService {
 
   private mapProducts(products: Product[]): Product[] {
     return products.map(p => this.mapProduct(p));
+  }
+
+  async uploadFiles(files: File[]): Promise<string[]> {
+    const allowedMimeTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+    const maxFileSize = 5 * 1024 * 1024; // 5MB
+    const assetsDir = path.join(process.cwd(), 'assets');
+
+    if (!fs.existsSync(assetsDir)) {
+      fs.mkdirSync(assetsDir, { recursive: true });
+    }
+
+    const uploadedPaths: string[] = [];
+
+    for (const file of files) {
+      if (!allowedMimeTypes.includes(file.mimetype)) {
+        throw new BadRequestException(
+          `Invalid file type: ${file.mimetype}. Allowed types: jpg, png, webp, gif`
+        );
+      }
+
+      if (file.size > maxFileSize) {
+        throw new BadRequestException(
+          `File ${file.originalname} exceeds maximum size of 5MB`
+        );
+      }
+
+      const fileExtension = path.extname(file.originalname).toLowerCase();
+      const uuid = randomUUID();
+      const fileName = `${uuid}${fileExtension}`;
+      const filePath = path.join(assetsDir, fileName);
+
+      fs.writeFileSync(filePath, file.buffer);
+
+      uploadedPaths.push(`/assets/${fileName}`);
+    }
+
+    return uploadedPaths;
   }
 
   private mapProduct(product: Product): Product {

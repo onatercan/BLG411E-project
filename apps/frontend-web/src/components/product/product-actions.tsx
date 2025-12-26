@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { ShoppingCart, Heart, Share2 } from "lucide-react";
 import { useState } from "react";
 import { LoginDialog } from "@/components/auth/login-dialog";
+import { getImageUrl } from "@/lib/utils";
 
 interface ProductActionsProps {
   product: Product;
@@ -39,7 +40,7 @@ export function ProductActions({ product, isSizeInStock = true }: ProductActions
       productId: product.id,
       productName: product.name,
       price,
-      image: product.images[0] || "",
+      image: getImageUrl(product.images[0] || ""),
     });
     setTimeout(() => setIsAddingToCart(false), 500);
   };
@@ -59,7 +60,7 @@ export function ProductActions({ product, isSizeInStock = true }: ProductActions
         productId: product.id,
         productName: product.name,
         price,
-        image: product.images[0] || "",
+        image: getImageUrl(product.images[0] || ""),
         originalPrice: price,
         category: product.category || undefined,
         stock: typeof product.stock === 'number' ? product.stock : parseFloat(String(product.stock)),
