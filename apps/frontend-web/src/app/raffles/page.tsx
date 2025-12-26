@@ -32,11 +32,89 @@ import { api } from "@/lib/api";
 import { Raffle } from "@shared/raffles";
 import { getImageUrl } from "@/lib/utils";
 import { Lock } from "lucide-react";
+import { Clock } from "lucide-react";
 
 function toMs(dateLike: string | undefined) {
   if (!dateLike) return null;
   const ms = Date.parse(dateLike);
   return Number.isFinite(ms) ? ms : null;
+}
+
+function CountdownTimer({ targetDate }: { targetDate: string | undefined }) {
+  const [timeRemaining, setTimeRemaining] = useState<{
+    days: number;
+    hours: number;
+    minutes: number;
+    seconds: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!targetDate) {
+      setTimeRemaining(null);
+      return;
+    }
+
+    const targetMs = toMs(targetDate);
+    if (targetMs === null) {
+      setTimeRemaining(null);
+      return;
+    }
+
+    const updateTimer = () => {
+      const now = Date.now();
+      const diff = targetMs - now;
+
+      if (diff <= 0) {
+        setTimeRemaining({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+        return;
+      }
+
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor(
+        (diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
+      );
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+      setTimeRemaining({ days, hours, minutes, seconds });
+    };
+
+    updateTimer();
+    const interval = setInterval(updateTimer, 1000);
+
+    return () => clearInterval(interval);
+  }, [targetDate]);
+
+  if (!timeRemaining) return null;
+
+  const { days, hours, minutes, seconds } = timeRemaining;
+
+  if (days === 0 && hours === 0 && minutes === 0 && seconds === 0) {
+    return (
+      <div className="flex items-center gap-2 text-xs uppercase tracking-widest font-mono text-muted-foreground">
+        <Clock className="h-4 w-4" />
+        <span>Ended</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-2 text-xs uppercase tracking-widest font-mono">
+      <Clock className="h-4 w-4 text-error" />
+      <div className="flex items-center gap-2">
+        {days > 0 && <span className="text-foreground font-bold">{days}d</span>}
+        <span className="text-foreground font-bold">
+          {String(hours).padStart(2, "0")}h
+        </span>
+        <span className="text-foreground font-bold">
+          {String(minutes).padStart(2, "0")}m
+        </span>
+        <span className="text-foreground font-bold">
+          {String(seconds).padStart(2, "0")}s
+        </span>
+      </div>
+    </div>
+  );
 }
 
 function isPreviousHybrid(
@@ -466,7 +544,7 @@ export default function RafflesPage() {
                           src={getImageUrl(raffle.imageUrl)}
                           alt={raffle.name}
                           fill
-                          className={`object-contain group-hover:scale-105 transition-transform duration-300 rotate-270 ${
+                          className={`object-cover group-hover:scale-105 transition-transform duration-300 ${
                             isEnded ? "opacity-60" : ""
                           }`}
                         />
@@ -512,6 +590,11 @@ export default function RafflesPage() {
                             </p>
                           </div>
                         </div>
+                        {hasEntered && !isEnded && (
+                          <div className="pt-4 border-t border-border">
+                            <CountdownTimer targetDate={raffle.releaseDate} />
+                          </div>
+                        )}
                         <Dialog
                           open={raffleModalId === raffle.id}
                           onOpenChange={(open) =>
@@ -624,6 +707,18 @@ export default function RafflesPage() {
                                       </span>
                                     </p>
                                   </div>
+                                  {hasEntered && !isEnded && (
+                                    <div className="border-t border-border pt-4">
+                                      <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
+                                        Time Remaining
+                                      </p>
+                                      <CountdownTimer
+                                        targetDate={
+                                          (activeRaffle ?? raffle).releaseDate
+                                        }
+                                      />
+                                    </div>
+                                  )}
                                   {!user && (
                                     <div className="border border-destructive p-4">
                                       <p className="text-xs uppercase tracking-wider font-mono text-destructive">
@@ -770,6 +865,11 @@ export default function RafflesPage() {
                           </p>
                         </div>
                       </div>
+                      {hasEntered && !isEnded && (
+                        <div className="pt-4 border-t border-border">
+                          <CountdownTimer targetDate={event.eventDate} />
+                        </div>
+                      )}
                       <Dialog
                         open={eventModalId === event.id}
                         onOpenChange={(open) =>
@@ -908,6 +1008,18 @@ export default function RafflesPage() {
                                     </span>
                                   </p>
                                 </div>
+                                {hasEntered && !isEnded && (
+                                  <div className="border-t border-border pt-4">
+                                    <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
+                                      Time Remaining
+                                    </p>
+                                    <CountdownTimer
+                                      targetDate={
+                                        (activeEvent ?? event).eventDate
+                                      }
+                                    />
+                                  </div>
+                                )}
                                 {!user && (
                                   <div className="border border-destructive p-4">
                                     <p className="text-xs uppercase tracking-wider font-mono text-destructive">
