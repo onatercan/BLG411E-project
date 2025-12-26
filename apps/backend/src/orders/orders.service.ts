@@ -159,7 +159,7 @@ export class OrdersService {
 
       const order = manager.create(Order, {
         userId,
-        status: OrderStatus.PENDING_PAYMENT,
+        status: OrderStatus.PAID,
         totalAmount: calculatedTotal,
         shippingAddress: dto.shippingAddress,
       });

@@ -110,7 +110,7 @@ export default function OrdersPage() {
                     </span>
                   </td>
                   <td className="p-4 align-middle text-right font-mono">
-                    ${order.totalAmount.toFixed(2)}
+                    ${Number(order.totalAmount).toFixed(2)}
                   </td>
                   <td className="p-4 align-middle text-right">
                     <Button

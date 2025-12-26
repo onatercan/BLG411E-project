@@ -141,7 +141,7 @@ export default function OrderDetailsPage() {
                     ))}
                     <div className="flex justify-between border-t border-black pt-4 font-bold">
                         <span>Total</span>
-                        <span>${order.totalAmount.toFixed(2)}</span>
+                        <span>${Number(order.totalAmount).toFixed(2)}</span>
                     </div>
                 </div>
             </div>

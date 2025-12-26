@@ -530,250 +530,271 @@ export default function RafflesPage() {
                   return (
                     <div
                       key={raffle.id}
-                      className={`border border-border bg-background group hover:border-foreground transition-colors h-60 flex relative ${
-                        !canAccess ? "opacity-60 blur-sm" : ""
-                      }`}
+                      className="border border-border bg-background group hover:border-foreground transition-colors h-60 flex relative"
                     >
                       {!canAccess && (
-                        <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/80">
-                          <Lock className="h-12 w-12 text-muted-foreground" />
+                        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-background/80 pointer-events-auto">
+                          {!user ? (
+                            <>
+                              <Lock className="h-12 w-12 text-foreground" />
+                              <p className="text-sm font-bold uppercase tracking-wider text-foreground">
+                                Sign in to see the raffle
+                              </p>
+                            </>
+                          ) : (
+                            <Lock className="h-12 w-12 text-muted-foreground" />
+                          )}
                         </div>
                       )}
-                      <div className="relative w-48 flex-shrink-0 overflow-hidden bg-secondary">
-                        <Image
-                          src={getImageUrl(raffle.imageUrl)}
-                          alt={raffle.name}
-                          fill
-                          className={`object-cover group-hover:scale-105 transition-transform duration-300 ${
-                            isEnded ? "opacity-60" : ""
-                          }`}
-                        />
-                        {isEnded && (
-                          <div className="absolute top-3 left-3 border border-border bg-background px-2 py-1 text-[10px] uppercase tracking-widest font-mono">
-                            Ended
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex-1 flex flex-col p-6">
-                        <div className="flex-1 space-y-2">
-                          <h3 className="text-xl font-bold uppercase tracking-tight text-foreground">
-                            {raffle.name}
-                          </h3>
-                          <p className="text-xs font-mono text-muted-foreground">
-                            {raffle.releaseDate
-                              ? new Date(raffle.releaseDate).toLocaleDateString(
-                                  "en-US",
-                                  {
+                      <div
+                        className={`flex-1 flex ${
+                          !canAccess
+                            ? "opacity-60 blur-sm pointer-events-none"
+                            : ""
+                        }`}
+                      >
+                        <div className="relative w-48 flex-shrink-0 overflow-hidden bg-secondary">
+                          <Image
+                            src={getImageUrl(raffle.imageUrl)}
+                            alt={raffle.name}
+                            fill
+                            className={`object-cover group-hover:scale-105 transition-transform duration-300 ${
+                              isEnded ? "opacity-60" : ""
+                            }`}
+                          />
+                          {isEnded && (
+                            <div className="absolute top-3 left-3 border border-border bg-background px-2 py-1 text-[10px] uppercase tracking-widest font-mono">
+                              Ended
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex-1 flex flex-col p-6">
+                          <div className="flex-1 space-y-2">
+                            <h3 className="text-xl font-bold uppercase tracking-tight text-foreground">
+                              {raffle.name}
+                            </h3>
+                            <p className="text-xs font-mono text-muted-foreground">
+                              {raffle.releaseDate
+                                ? new Date(
+                                    raffle.releaseDate
+                                  ).toLocaleDateString("en-US", {
                                     month: "short",
                                     day: "numeric",
                                     year: "numeric",
-                                  }
-                                )
-                              : "TBD"}
-                          </p>
-                        </div>
-                        <div className="flex items-center justify-between pt-4 border-t border-border">
-                          <div className="space-y-1">
-                            <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground">
-                              Purchase Price
-                            </p>
-                            <p className="text-lg font-bold">
-                              ${raffle.entryPrice}
+                                  })
+                                : "TBD"}
                             </p>
                           </div>
-                          <div className="space-y-1 text-right">
-                            <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground">
-                              XP Reward
-                            </p>
-                            <p className="text-lg font-bold text-error">
-                              +{raffle.xpReward}
-                            </p>
-                          </div>
-                        </div>
-                        {hasEntered && !isEnded && (
-                          <div className="pt-4 border-t border-border">
-                            <CountdownTimer targetDate={raffle.releaseDate} />
-                          </div>
-                        )}
-                        <Dialog
-                          open={raffleModalId === raffle.id}
-                          onOpenChange={(open) =>
-                            setRaffleModalId(open ? raffle.id : null)
-                          }
-                        >
-                          <DialogTrigger asChild>
-                            <Button
-                              variant="outline"
-                              className="w-full mt-4 rounded-none uppercase tracking-wider border-border hover:bg-secondary text-error"
-                              disabled={!canAccess || isEnded}
-                              onClick={() => {
-                                setActiveRaffle(raffle);
-                                setRaffleModalId(raffle.id);
-                              }}
-                            >
-                              {!canAccess
-                                ? "Locked"
-                                : hasEntered
-                                ? "Entered"
-                                : isEnded
-                                ? "View Details"
-                                : "Enter Raffle"}
-                            </Button>
-                          </DialogTrigger>
-                          <DialogContent className="!max-w-[60vw] sm:!max-w-[60vw]">
-                            <DialogHeader>
-                              <DialogTitle className="uppercase tracking-tighter">
-                                {activeRaffle?.name ?? raffle.name}
-                              </DialogTitle>
-                              <DialogDescription className="uppercase tracking-wider font-mono text-xs">
-                                {isEnded
-                                  ? "This raffle has ended."
-                                  : !canAccess
-                                  ? "You need a higher level to enter this raffle."
-                                  : "Enter the raffle for a chance to purchase this exclusive release at the listed price."}
-                              </DialogDescription>
-                            </DialogHeader>
-                            <div className="grid gap-px md:grid-cols-2 bg-border border border-border">
-                              <div className="bg-background p-6">
-                                <div className="relative h-full min-h-[400px] w-auto overflow-hidden bg-secondary">
-                                  <Image
-                                    src={getImageUrl(
-                                      (activeRaffle ?? raffle).imageUrl
-                                    )}
-                                    alt={(activeRaffle ?? raffle).name}
-                                    fill
-                                    className="object-contain"
-                                  />
-                                </div>
-                              </div>
-                              <div className="bg-background p-6 flex flex-col">
-                                <div className="flex-1 space-y-6">
-                                  <div>
-                                    <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
-                                      Description
-                                    </p>
-                                    <p className="text-sm font-mono uppercase tracking-wider">
-                                      {(activeRaffle ?? raffle).description}
-                                    </p>
-                                  </div>
-                                  <div>
-                                    <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
-                                      Release Date
-                                    </p>
-                                    <p className="text-lg font-mono uppercase tracking-wider">
-                                      {(activeRaffle ?? raffle).releaseDate
-                                        ? new Date(
-                                            (activeRaffle ?? raffle).releaseDate
-                                          ).toLocaleDateString("en-US", {
-                                            month: "short",
-                                            day: "numeric",
-                                            year: "numeric",
-                                          })
-                                        : "TBD"}
-                                    </p>
-                                  </div>
-                                  <div className="border-t border-border pt-4">
-                                    <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2 flex items-center gap-2">
-                                      <CheckCircle2 className="h-4 w-4 text-success" />
-                                      Description
-                                    </p>
-                                    <p className="text-sm font-mono uppercase tracking-wider leading-relaxed">
-                                      {(activeRaffle ?? raffle).description}
-                                    </p>
-                                  </div>
-                                  <div className="grid grid-cols-2 gap-4 border-t border-border pt-4">
-                                    <div>
-                                      <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
-                                        Purchase Price
-                                      </p>
-                                      <p className="text-3xl font-bold">
-                                        ${(activeRaffle ?? raffle).entryPrice}
-                                      </p>
-                                    </div>
-                                    <div>
-                                      <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
-                                        XP Reward
-                                      </p>
-                                      <p className="text-3xl font-bold text-error">
-                                        +{(activeRaffle ?? raffle).xpReward}
-                                      </p>
-                                    </div>
-                                  </div>
-                                  <div className="border-t border-border pt-4 space-y-2">
-                                    <p className="text-xs font-mono text-muted-foreground">
-                                      Required Level:{" "}
-                                      <span className="text-foreground font-bold">
-                                        {(activeRaffle ?? raffle).requiredLevel}
-                                      </span>
-                                    </p>
-                                  </div>
-                                  {hasEntered && !isEnded && (
-                                    <div className="border-t border-border pt-4">
-                                      <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
-                                        Time Remaining
-                                      </p>
-                                      <CountdownTimer
-                                        targetDate={
-                                          (activeRaffle ?? raffle).releaseDate
-                                        }
-                                      />
-                                    </div>
-                                  )}
-                                  {!user && (
-                                    <div className="border border-destructive p-4">
-                                      <p className="text-xs uppercase tracking-wider font-mono text-destructive">
-                                        Please log in to enter raffles.
-                                      </p>
-                                    </div>
-                                  )}
-                                </div>
-                                <DialogFooter className="gap-2 sm:gap-0 pt-6 border-t border-border mt-6">
-                                  <Button
-                                    variant="outline"
-                                    className="rounded-none uppercase tracking-wider"
-                                    onClick={() => setRaffleModalId(null)}
-                                  >
-                                    Close
-                                  </Button>
-                                  <Button
-                                    className="rounded-none uppercase tracking-wider"
-                                    disabled={
-                                      !user ||
-                                      isEnded ||
-                                      !canAccess ||
-                                      hasEntered
-                                    }
-                                    onClick={async () => {
-                                      if (!hasEntered && canAccess && user) {
-                                        try {
-                                          await api.raffles.enter(raffle.id);
-                                          const entriesResponse =
-                                            await api.raffles.getMyEntries();
-                                          setMyEntries(entriesResponse.entries);
-                                          setRaffleModalId(null);
-                                        } catch (error) {
-                                          alert(
-                                            error instanceof Error
-                                              ? error.message
-                                              : "Failed to enter raffle"
-                                          );
-                                        }
-                                      }
-                                    }}
-                                  >
-                                    {!canAccess
-                                      ? "Locked"
-                                      : hasEntered
-                                      ? "Already Entered"
-                                      : isEnded
-                                      ? "Raffle Ended"
-                                      : "Enter Raffle"}
-                                  </Button>
-                                </DialogFooter>
-                              </div>
+                          <div className="flex items-center justify-between pt-4 border-t border-border">
+                            <div className="space-y-1">
+                              <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground">
+                                Purchase Price
+                              </p>
+                              <p className="text-lg font-bold">
+                                ${raffle.entryPrice}
+                              </p>
                             </div>
-                          </DialogContent>
-                        </Dialog>
+                            <div className="space-y-1 text-right">
+                              <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground">
+                                XP Reward
+                              </p>
+                              <p className="text-lg font-bold text-error">
+                                +{raffle.xpReward}
+                              </p>
+                            </div>
+                          </div>
+                          {hasEntered && !isEnded && (
+                            <div className="pt-4 border-t border-border">
+                              <CountdownTimer targetDate={raffle.releaseDate} />
+                            </div>
+                          )}
+                          <Dialog
+                            open={raffleModalId === raffle.id}
+                            onOpenChange={(open) =>
+                              setRaffleModalId(open ? raffle.id : null)
+                            }
+                          >
+                            <DialogTrigger asChild>
+                              <Button
+                                variant="outline"
+                                className="w-full mt-4 rounded-none uppercase tracking-wider border-border hover:bg-secondary text-error"
+                                disabled={!canAccess || isEnded}
+                                onClick={() => {
+                                  setActiveRaffle(raffle);
+                                  setRaffleModalId(raffle.id);
+                                }}
+                              >
+                                {!canAccess
+                                  ? "Locked"
+                                  : hasEntered
+                                  ? "Entered"
+                                  : isEnded
+                                  ? "View Details"
+                                  : "Enter Raffle"}
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent className="!max-w-[60vw] sm:!max-w-[60vw]">
+                              <DialogHeader>
+                                <DialogTitle className="uppercase tracking-tighter">
+                                  {activeRaffle?.name ?? raffle.name}
+                                </DialogTitle>
+                                <DialogDescription className="uppercase tracking-wider font-mono text-xs">
+                                  {isEnded
+                                    ? "This raffle has ended."
+                                    : !canAccess
+                                    ? "You need a higher level to enter this raffle."
+                                    : "Enter the raffle for a chance to purchase this exclusive release at the listed price."}
+                                </DialogDescription>
+                              </DialogHeader>
+                              <div className="grid gap-px md:grid-cols-2 bg-border border border-border">
+                                <div className="bg-background p-6">
+                                  <div className="relative h-full min-h-[400px] w-auto overflow-hidden bg-secondary">
+                                    <Image
+                                      src={getImageUrl(
+                                        (activeRaffle ?? raffle).imageUrl
+                                      )}
+                                      alt={(activeRaffle ?? raffle).name}
+                                      fill
+                                      className="object-contain"
+                                    />
+                                  </div>
+                                </div>
+                                <div className="bg-background p-6 flex flex-col">
+                                  <div className="flex-1 space-y-6">
+                                    <div>
+                                      <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
+                                        Description
+                                      </p>
+                                      <p className="text-sm font-mono uppercase tracking-wider">
+                                        {(activeRaffle ?? raffle).description}
+                                      </p>
+                                    </div>
+                                    <div>
+                                      <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
+                                        Release Date
+                                      </p>
+                                      <p className="text-lg font-mono uppercase tracking-wider">
+                                        {(activeRaffle ?? raffle).releaseDate
+                                          ? new Date(
+                                              (
+                                                activeRaffle ?? raffle
+                                              ).releaseDate
+                                            ).toLocaleDateString("en-US", {
+                                              month: "short",
+                                              day: "numeric",
+                                              year: "numeric",
+                                            })
+                                          : "TBD"}
+                                      </p>
+                                    </div>
+                                    <div className="border-t border-border pt-4">
+                                      <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2 flex items-center gap-2">
+                                        <CheckCircle2 className="h-4 w-4 text-success" />
+                                        Description
+                                      </p>
+                                      <p className="text-sm font-mono uppercase tracking-wider leading-relaxed">
+                                        {(activeRaffle ?? raffle).description}
+                                      </p>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4 border-t border-border pt-4">
+                                      <div>
+                                        <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
+                                          Purchase Price
+                                        </p>
+                                        <p className="text-3xl font-bold">
+                                          ${(activeRaffle ?? raffle).entryPrice}
+                                        </p>
+                                      </div>
+                                      <div>
+                                        <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
+                                          XP Reward
+                                        </p>
+                                        <p className="text-3xl font-bold text-error">
+                                          +{(activeRaffle ?? raffle).xpReward}
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <div className="border-t border-border pt-4 space-y-2">
+                                      <p className="text-xs font-mono text-muted-foreground">
+                                        Required Level:{" "}
+                                        <span className="text-foreground font-bold">
+                                          {
+                                            (activeRaffle ?? raffle)
+                                              .requiredLevel
+                                          }
+                                        </span>
+                                      </p>
+                                    </div>
+                                    {hasEntered && !isEnded && (
+                                      <div className="border-t border-border pt-4">
+                                        <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
+                                          Time Remaining
+                                        </p>
+                                        <CountdownTimer
+                                          targetDate={
+                                            (activeRaffle ?? raffle).releaseDate
+                                          }
+                                        />
+                                      </div>
+                                    )}
+                                    {!user && (
+                                      <div className="border border-destructive p-4">
+                                        <p className="text-xs uppercase tracking-wider font-mono text-destructive">
+                                          Please log in to enter raffles.
+                                        </p>
+                                      </div>
+                                    )}
+                                  </div>
+                                  <DialogFooter className="gap-2 sm:gap-0 pt-6 border-t border-border mt-6">
+                                    <Button
+                                      variant="outline"
+                                      className="rounded-none uppercase tracking-wider"
+                                      onClick={() => setRaffleModalId(null)}
+                                    >
+                                      Close
+                                    </Button>
+                                    <Button
+                                      className="rounded-none uppercase tracking-wider"
+                                      disabled={
+                                        !user ||
+                                        isEnded ||
+                                        !canAccess ||
+                                        hasEntered
+                                      }
+                                      onClick={async () => {
+                                        if (!hasEntered && canAccess && user) {
+                                          try {
+                                            await api.raffles.enter(raffle.id);
+                                            const entriesResponse =
+                                              await api.raffles.getMyEntries();
+                                            setMyEntries(
+                                              entriesResponse.entries
+                                            );
+                                            setRaffleModalId(null);
+                                          } catch (error) {
+                                            alert(
+                                              error instanceof Error
+                                                ? error.message
+                                                : "Failed to enter raffle"
+                                            );
+                                          }
+                                        }
+                                      }}
+                                    >
+                                      {!canAccess
+                                        ? "Locked"
+                                        : hasEntered
+                                        ? "Already Entered"
+                                        : isEnded
+                                        ? "Raffle Ended"
+                                        : "Enter Raffle"}
+                                    </Button>
+                                  </DialogFooter>
+                                </div>
+                              </div>
+                            </DialogContent>
+                          </Dialog>
+                        </div>
                       </div>
                     </div>
                   );
@@ -799,279 +820,300 @@ export default function RafflesPage() {
                 return (
                   <div
                     key={event.id}
-                    className={`border border-border bg-background group hover:border-foreground transition-colors h-60 flex relative ${
-                      !canAccess ? "opacity-60 blur-sm" : ""
-                    }`}
+                    className="border border-border bg-background group hover:border-foreground transition-colors h-60 flex relative"
                   >
                     {!canAccess && (
-                      <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/80">
-                        <Lock className="h-12 w-12 text-muted-foreground" />
+                      <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-background/80 pointer-events-auto">
+                        {!user ? (
+                          <>
+                            <Lock className="h-12 w-12 text-foreground" />
+                            <p className="text-sm font-bold uppercase tracking-wider text-foreground">
+                              Sign in to see the event
+                            </p>
+                          </>
+                        ) : (
+                          <Lock className="h-12 w-12 text-muted-foreground" />
+                        )}
                       </div>
                     )}
-                    <div className="relative w-48 flex-shrink-0 overflow-hidden bg-secondary">
-                      <Image
-                        src={getImageUrl(event.imageUrl)}
-                        alt={event.name}
-                        fill
-                        className={`object-cover group-hover:scale-105 transition-transform duration-300 ${
-                          isEnded ? "opacity-60" : ""
-                        }`}
-                      />
-                      {isEnded && (
-                        <div className="absolute top-3 left-3 border border-border bg-background px-2 py-1 text-[10px] uppercase tracking-widest font-mono">
-                          Ended
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex-1 flex flex-col p-6">
-                      <div className="flex-1 space-y-2">
-                        <h3 className="text-xl font-bold uppercase tracking-tight text-foreground">
-                          {event.name}
-                        </h3>
-                        {event.location && (
-                          <p className="text-xs font-mono text-muted-foreground flex items-center gap-2">
-                            <MapPin className="h-4 w-4 text-info" aria-hidden />
-                            {event.location}
-                          </p>
-                        )}
-                        <p className="text-xs font-mono text-muted-foreground">
-                          {event.eventDate
-                            ? new Date(event.eventDate).toLocaleDateString(
-                                "en-US",
-                                {
-                                  month: "short",
-                                  day: "numeric",
-                                  year: "numeric",
-                                }
-                              )
-                            : "TBD"}
-                        </p>
-                      </div>
-                      <div className="flex items-center justify-between pt-4 border-t border-border">
-                        <div className="space-y-1">
-                          <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground">
-                            Entry
-                          </p>
-                          <p className="text-lg font-bold">
-                            ${event.entryPrice}
-                          </p>
-                        </div>
-                        <div className="space-y-1 text-right">
-                          <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground">
-                            XP Reward
-                          </p>
-                          <p className="text-lg font-bold text-info">
-                            +{event.xpReward}
-                          </p>
-                        </div>
-                      </div>
-                      {hasEntered && !isEnded && (
-                        <div className="pt-4 border-t border-border">
-                          <CountdownTimer targetDate={event.eventDate} />
-                        </div>
-                      )}
-                      <Dialog
-                        open={eventModalId === event.id}
-                        onOpenChange={(open) =>
-                          setEventModalId(open ? event.id : null)
-                        }
-                      >
-                        <DialogTrigger asChild>
-                          <Button
-                            variant="outline"
-                            className="w-full mt-4 rounded-none uppercase tracking-wider text-info border-info hover:bg-background"
-                            disabled={!canAccess || isEnded}
-                            onClick={() => {
-                              setActiveEvent(event);
-                              setEventModalId(event.id);
-                            }}
-                          >
-                            {!canAccess
-                              ? "Locked"
-                              : hasEntered
-                              ? "Entered"
-                              : isEnded
-                              ? "View Details"
-                              : "Enter Raffle"}
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent className="!max-w-[60vw] sm:!max-w-[60vw]">
-                          <DialogHeader>
-                            <DialogTitle className="uppercase tracking-tighter">
-                              {activeEvent?.name ?? event.name}
-                            </DialogTitle>
-                            <DialogDescription className="uppercase tracking-wider font-mono text-xs">
-                              {isEnded
-                                ? "This event raffle has ended."
-                                : !canAccess
-                                ? "You need a higher level to enter this raffle."
-                                : "Enter the raffle for a chance to attend this exclusive event."}
-                            </DialogDescription>
-                          </DialogHeader>
-                          <div className="grid gap-px md:grid-cols-2 bg-border border border-border">
-                            <div className="bg-background p-6">
-                              <div className="relative aspect-video overflow-hidden bg-secondary border border-border">
-                                <Image
-                                  src={getImageUrl(
-                                    (activeEvent ?? event).imageUrl
-                                  )}
-                                  alt={(activeEvent ?? event).name}
-                                  fill
-                                  className="object-cover"
-                                />
-                              </div>
-                            </div>
-                            <div className="bg-background p-6 flex flex-col">
-                              <div className="flex-1 space-y-6">
-                                <div>
-                                  <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
-                                    Description
-                                  </p>
-                                  <p className="text-sm font-mono uppercase tracking-wider leading-relaxed">
-                                    {(activeEvent ?? event).description}
-                                  </p>
-                                </div>
-                                <div className="border-t border-border pt-4 space-y-4">
-                                  {(activeEvent ?? event).location && (
-                                    <div>
-                                      <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2 flex items-center gap-2">
-                                        <MapPin
-                                          className="h-4 w-4 text-info"
-                                          aria-hidden
-                                        />
-                                        Location
-                                      </p>
-                                      <p className="text-lg font-mono uppercase tracking-wider">
-                                        {(activeEvent ?? event).location}
-                                      </p>
-                                    </div>
-                                  )}
-                                  {(activeEvent ?? event).eventDate && (
-                                    <div>
-                                      <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2 flex items-center gap-2">
-                                        <CalendarHeart
-                                          className="h-4 w-4 text-info"
-                                          aria-hidden
-                                        />
-                                        Date
-                                      </p>
-                                      <p className="text-lg font-mono uppercase tracking-wider">
-                                        {new Date(
-                                          (activeEvent ?? event).eventDate
-                                        ).toLocaleDateString("en-US", {
-                                          month: "short",
-                                          day: "numeric",
-                                          year: "numeric",
-                                        })}
-                                      </p>
-                                    </div>
-                                  )}
-                                  {(activeEvent ?? event).capacity && (
-                                    <div>
-                                      <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2 flex items-center gap-2">
-                                        <Users
-                                          className="h-4 w-4"
-                                          aria-hidden
-                                        />
-                                        Capacity
-                                      </p>
-                                      <p className="text-lg font-mono uppercase tracking-wider">
-                                        {(activeEvent ?? event).capacity}{" "}
-                                        attendees
-                                      </p>
-                                    </div>
-                                  )}
-                                </div>
-                                <div className="grid grid-cols-2 gap-4 border-t border-border pt-4">
-                                  <div>
-                                    <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
-                                      Entry Price
-                                    </p>
-                                    <p className="text-3xl font-bold">
-                                      ${(activeEvent ?? event).entryPrice}
-                                    </p>
-                                  </div>
-                                  <div>
-                                    <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
-                                      XP Reward
-                                    </p>
-                                    <p className="text-3xl font-bold text-info">
-                                      +{(activeEvent ?? event).xpReward}
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="border-t border-border pt-4 space-y-2">
-                                  <p className="text-xs font-mono text-muted-foreground">
-                                    Required Level:{" "}
-                                    <span className="text-foreground font-bold">
-                                      {(activeEvent ?? event).requiredLevel}
-                                    </span>
-                                  </p>
-                                </div>
-                                {hasEntered && !isEnded && (
-                                  <div className="border-t border-border pt-4">
-                                    <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
-                                      Time Remaining
-                                    </p>
-                                    <CountdownTimer
-                                      targetDate={
-                                        (activeEvent ?? event).eventDate
-                                      }
-                                    />
-                                  </div>
-                                )}
-                                {!user && (
-                                  <div className="border border-destructive p-4">
-                                    <p className="text-xs uppercase tracking-wider font-mono text-destructive">
-                                      Login required to enter raffles.
-                                    </p>
-                                  </div>
-                                )}
-                              </div>
-                              <DialogFooter className="gap-2 sm:gap-0 pt-6 border-t border-border mt-6">
-                                <Button
-                                  variant="outline"
-                                  className="rounded-none uppercase tracking-wider"
-                                  onClick={() => setEventModalId(null)}
-                                >
-                                  Close
-                                </Button>
-                                <Button
-                                  className="rounded-none uppercase tracking-wider"
-                                  disabled={
-                                    !user || isEnded || !canAccess || hasEntered
-                                  }
-                                  onClick={async () => {
-                                    if (!hasEntered && canAccess && user) {
-                                      try {
-                                        await api.raffles.enter(event.id);
-                                        const entriesResponse =
-                                          await api.raffles.getMyEntries();
-                                        setMyEntries(entriesResponse.entries);
-                                        setEventModalId(null);
-                                      } catch (error) {
-                                        alert(
-                                          error instanceof Error
-                                            ? error.message
-                                            : "Failed to enter raffle"
-                                        );
-                                      }
-                                    }
-                                  }}
-                                >
-                                  {!canAccess
-                                    ? "Locked"
-                                    : hasEntered
-                                    ? "Already Entered"
-                                    : isEnded
-                                    ? "Event Ended"
-                                    : "Enter Raffle"}
-                                </Button>
-                              </DialogFooter>
-                            </div>
+                    <div
+                      className={`flex-1 flex ${
+                        !canAccess
+                          ? "opacity-60 blur-sm pointer-events-none"
+                          : ""
+                      }`}
+                    >
+                      <div className="relative w-48 flex-shrink-0 overflow-hidden bg-secondary">
+                        <Image
+                          src={getImageUrl(event.imageUrl)}
+                          alt={event.name}
+                          fill
+                          className={`object-cover group-hover:scale-105 transition-transform duration-300 ${
+                            isEnded ? "opacity-60" : ""
+                          }`}
+                        />
+                        {isEnded && (
+                          <div className="absolute top-3 left-3 border border-border bg-background px-2 py-1 text-[10px] uppercase tracking-widest font-mono">
+                            Ended
                           </div>
-                        </DialogContent>
-                      </Dialog>
+                        )}
+                      </div>
+                      <div className="flex-1 flex flex-col p-6">
+                        <div className="flex-1 space-y-2">
+                          <h3 className="text-xl font-bold uppercase tracking-tight text-foreground">
+                            {event.name}
+                          </h3>
+                          {event.location && (
+                            <p className="text-xs font-mono text-muted-foreground flex items-center gap-2">
+                              <MapPin
+                                className="h-4 w-4 text-info"
+                                aria-hidden
+                              />
+                              {event.location}
+                            </p>
+                          )}
+                          <p className="text-xs font-mono text-muted-foreground">
+                            {event.eventDate
+                              ? new Date(event.eventDate).toLocaleDateString(
+                                  "en-US",
+                                  {
+                                    month: "short",
+                                    day: "numeric",
+                                    year: "numeric",
+                                  }
+                                )
+                              : "TBD"}
+                          </p>
+                        </div>
+                        <div className="flex items-center justify-between pt-4 border-t border-border">
+                          <div className="space-y-1">
+                            <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground">
+                              Entry
+                            </p>
+                            <p className="text-lg font-bold">
+                              ${event.entryPrice}
+                            </p>
+                          </div>
+                          <div className="space-y-1 text-right">
+                            <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground">
+                              XP Reward
+                            </p>
+                            <p className="text-lg font-bold text-info">
+                              +{event.xpReward}
+                            </p>
+                          </div>
+                        </div>
+                        {hasEntered && !isEnded && (
+                          <div className="pt-4 border-t border-border">
+                            <CountdownTimer targetDate={event.eventDate} />
+                          </div>
+                        )}
+                        <Dialog
+                          open={eventModalId === event.id}
+                          onOpenChange={(open) =>
+                            setEventModalId(open ? event.id : null)
+                          }
+                        >
+                          <DialogTrigger asChild>
+                            <Button
+                              variant="outline"
+                              className="w-full mt-4 rounded-none uppercase tracking-wider text-info border-info hover:bg-background"
+                              disabled={!canAccess || isEnded}
+                              onClick={() => {
+                                setActiveEvent(event);
+                                setEventModalId(event.id);
+                              }}
+                            >
+                              {!canAccess
+                                ? "Locked"
+                                : hasEntered
+                                ? "Entered"
+                                : isEnded
+                                ? "View Details"
+                                : "Enter Raffle"}
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent className="!max-w-[60vw] sm:!max-w-[60vw]">
+                            <DialogHeader>
+                              <DialogTitle className="uppercase tracking-tighter">
+                                {activeEvent?.name ?? event.name}
+                              </DialogTitle>
+                              <DialogDescription className="uppercase tracking-wider font-mono text-xs">
+                                {isEnded
+                                  ? "This event raffle has ended."
+                                  : !canAccess
+                                  ? "You need a higher level to enter this raffle."
+                                  : "Enter the raffle for a chance to attend this exclusive event."}
+                              </DialogDescription>
+                            </DialogHeader>
+                            <div className="grid gap-px md:grid-cols-2 bg-border border border-border">
+                              <div className="bg-background p-6">
+                                <div className="relative aspect-video overflow-hidden bg-secondary border border-border">
+                                  <Image
+                                    src={getImageUrl(
+                                      (activeEvent ?? event).imageUrl
+                                    )}
+                                    alt={(activeEvent ?? event).name}
+                                    fill
+                                    className="object-cover"
+                                  />
+                                </div>
+                              </div>
+                              <div className="bg-background p-6 flex flex-col">
+                                <div className="flex-1 space-y-6">
+                                  <div>
+                                    <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
+                                      Description
+                                    </p>
+                                    <p className="text-sm font-mono uppercase tracking-wider leading-relaxed">
+                                      {(activeEvent ?? event).description}
+                                    </p>
+                                  </div>
+                                  <div className="border-t border-border pt-4 space-y-4">
+                                    {(activeEvent ?? event).location && (
+                                      <div>
+                                        <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2 flex items-center gap-2">
+                                          <MapPin
+                                            className="h-4 w-4 text-info"
+                                            aria-hidden
+                                          />
+                                          Location
+                                        </p>
+                                        <p className="text-lg font-mono uppercase tracking-wider">
+                                          {(activeEvent ?? event).location}
+                                        </p>
+                                      </div>
+                                    )}
+                                    {(activeEvent ?? event).eventDate && (
+                                      <div>
+                                        <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2 flex items-center gap-2">
+                                          <CalendarHeart
+                                            className="h-4 w-4 text-info"
+                                            aria-hidden
+                                          />
+                                          Date
+                                        </p>
+                                        <p className="text-lg font-mono uppercase tracking-wider">
+                                          {new Date(
+                                            (activeEvent ?? event).eventDate
+                                          ).toLocaleDateString("en-US", {
+                                            month: "short",
+                                            day: "numeric",
+                                            year: "numeric",
+                                          })}
+                                        </p>
+                                      </div>
+                                    )}
+                                    {(activeEvent ?? event).capacity && (
+                                      <div>
+                                        <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2 flex items-center gap-2">
+                                          <Users
+                                            className="h-4 w-4"
+                                            aria-hidden
+                                          />
+                                          Capacity
+                                        </p>
+                                        <p className="text-lg font-mono uppercase tracking-wider">
+                                          {(activeEvent ?? event).capacity}{" "}
+                                          attendees
+                                        </p>
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-4 border-t border-border pt-4">
+                                    <div>
+                                      <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
+                                        Entry Price
+                                      </p>
+                                      <p className="text-3xl font-bold">
+                                        ${(activeEvent ?? event).entryPrice}
+                                      </p>
+                                    </div>
+                                    <div>
+                                      <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
+                                        XP Reward
+                                      </p>
+                                      <p className="text-3xl font-bold text-info">
+                                        +{(activeEvent ?? event).xpReward}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="border-t border-border pt-4 space-y-2">
+                                    <p className="text-xs font-mono text-muted-foreground">
+                                      Required Level:{" "}
+                                      <span className="text-foreground font-bold">
+                                        {(activeEvent ?? event).requiredLevel}
+                                      </span>
+                                    </p>
+                                  </div>
+                                  {hasEntered && !isEnded && (
+                                    <div className="border-t border-border pt-4">
+                                      <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
+                                        Time Remaining
+                                      </p>
+                                      <CountdownTimer
+                                        targetDate={
+                                          (activeEvent ?? event).eventDate
+                                        }
+                                      />
+                                    </div>
+                                  )}
+                                  {!user && (
+                                    <div className="border border-destructive p-4">
+                                      <p className="text-xs uppercase tracking-wider font-mono text-destructive">
+                                        Login required to enter raffles.
+                                      </p>
+                                    </div>
+                                  )}
+                                </div>
+                                <DialogFooter className="gap-2 sm:gap-0 pt-6 border-t border-border mt-6">
+                                  <Button
+                                    variant="outline"
+                                    className="rounded-none uppercase tracking-wider"
+                                    onClick={() => setEventModalId(null)}
+                                  >
+                                    Close
+                                  </Button>
+                                  <Button
+                                    className="rounded-none uppercase tracking-wider"
+                                    disabled={
+                                      !user ||
+                                      isEnded ||
+                                      !canAccess ||
+                                      hasEntered
+                                    }
+                                    onClick={async () => {
+                                      if (!hasEntered && canAccess && user) {
+                                        try {
+                                          await api.raffles.enter(event.id);
+                                          const entriesResponse =
+                                            await api.raffles.getMyEntries();
+                                          setMyEntries(entriesResponse.entries);
+                                          setEventModalId(null);
+                                        } catch (error) {
+                                          alert(
+                                            error instanceof Error
+                                              ? error.message
+                                              : "Failed to enter raffle"
+                                          );
+                                        }
+                                      }
+                                    }}
+                                  >
+                                    {!canAccess
+                                      ? "Locked"
+                                      : hasEntered
+                                      ? "Already Entered"
+                                      : isEnded
+                                      ? "Event Ended"
+                                      : "Enter Raffle"}
+                                  </Button>
+                                </DialogFooter>
+                              </div>
+                            </div>
+                          </DialogContent>
+                        </Dialog>
+                      </div>
                     </div>
                   </div>
                 );

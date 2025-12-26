@@ -234,12 +234,12 @@ export default function CustomizationEditor({
 
   return (
     <div className="w-full p-4 text-sm text-white bg-black select-none border border-white/20">
-      <div className="flex gap-6 pb-2 mb-4 border-b border-white">
+      <div className="flex gap-6 pb-2 mb-4 border-b border-white flex-wrap">
         {sectionEntries.map(([name, section]) => (
           <div
             key={name}
             onClick={() => setActiveSection(name)}
-            className={`cursor-pointer pb-1 transition-all duration-150 ${activeSectionName === name
+            className={`cursor-pointer pb-1 transition-all duration-150 whitespace-normal break-words ${activeSectionName === name
               ? "border-b-2 border-white px-2"
               : "border-b-2 border-transparent hover:border-white"
               }`}
