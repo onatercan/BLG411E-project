@@ -1,22 +1,49 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { SizeGuide } from "./size-guide";
+import { ProductVariant } from "@shared/products";
 
 interface SizeSelectorProps {
-  sizes?: string; // e.g., "US 7-15"
+  sizes?: string; // e.g., "US 7-15" (fallback if no variants)
+  variants?: ProductVariant[]; // Actual variants from database
   onSizeChange?: (size: string, inStock: boolean) => void;
   onStockChange?: (stock: number) => void;
   onAllSizesChange?: (allSizes: { size: string; stock: number }[]) => void;
 }
 
-export function SizeSelector({ sizes, onSizeChange, onStockChange, onAllSizesChange }: SizeSelectorProps) {
+export function SizeSelector({ sizes, variants, onSizeChange, onStockChange, onAllSizesChange }: SizeSelectorProps) {
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
-  const [sizeAvailability, setSizeAvailability] = useState<Record<string, boolean>>({});
-  const [sizeStock, setSizeStock] = useState<Record<string, number>>({});
-  
-  // Mock availability data - randomly mark some sizes as unavailable
-  useEffect(() => {
+
+  const sizeData = useMemo(() => {
+    if (variants && variants.length > 0) {
+      const sizeMap = new Map<string, number>();
+      
+      variants.forEach((variant) => {
+        const currentStock = sizeMap.get(variant.size) || 0;
+        sizeMap.set(variant.size, currentStock + variant.stockQuantity);
+      });
+
+      const sizesArray = Array.from(sizeMap.entries())
+        .map(([size, stock]) => ({ size, stock }))
+        .sort((a, b) => {
+          const aNum = parseFloat(a.size);
+          const bNum = parseFloat(b.size);
+          if (!isNaN(aNum) && !isNaN(bNum)) {
+            return aNum - bNum;
+          }
+          return a.size.localeCompare(b.size);
+        });
+
+      return {
+        sizes: sizesArray.map((s) => s.size),
+        stock: Object.fromEntries(sizeMap),
+        availability: Object.fromEntries(
+          sizesArray.map((s) => [s.size, s.stock > 0])
+        ),
+      };
+    }
+
     const parseSizes = (sizeString?: string): string[] => {
       if (!sizeString) return [];
       
@@ -37,88 +64,35 @@ export function SizeSelector({ sizes, onSizeChange, onStockChange, onAllSizesCha
         return [singleMatch[1]];
       }
       
-      return ["7", "7.5", "8", "8.5", "9", "9.5", "10", "10.5", "11", "11.5", "12"];
+      return [];
     };
 
     const availableSizes = parseSizes(sizes);
-    const availability: Record<string, boolean> = {};
-    const stock: Record<string, number> = {};
-    
-    // Generate deterministic stock based on size string (use size as seed)
-    const hashString = (str: string) => {
-      let hash = 0;
-      for (let i = 0; i < str.length; i++) {
-        const char = str.charCodeAt(i);
-        hash = ((hash << 5) - hash) + char;
-        hash = hash & hash;
-      }
-      return Math.abs(hash);
+    return {
+      sizes: availableSizes,
+      stock: {} as Record<string, number>,
+      availability: {} as Record<string, boolean>,
     };
-    
-    availableSizes.forEach((size, index) => {
-      // Use a simple pattern to ensure some sizes are out of stock
-      // Every 4th size (indices 3, 7, 11, etc.) will be out of stock for demonstration
-      // This gives us ~25% out of stock for realistic demo
-      const isAvailable = index % 4 !== 3;
-      
-      availability[size] = isAvailable;
-      
-      if (isAvailable) {
-        // Stock between 1-15, with some having low stock for variety
-        const seed = hashString(`${size}-${index}`) % 100;
-        stock[size] = (seed % 15) + 1;
-      } else {
-        stock[size] = 0;
-      }
-    });
-    
-    setSizeAvailability(availability);
-    setSizeStock(stock);
-    
-    // Report all sizes to parent component
-    const allSizes = availableSizes.map(size => ({
+  }, [variants, sizes]);
+
+  useEffect(() => {
+    const allSizes = sizeData.sizes.map((size) => ({
       size,
-      stock: stock[size] ?? 0,
+      stock: sizeData.stock[size] ?? 0,
     }));
     onAllSizesChange?.(allSizes);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sizes]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sizeData]);
 
   const handleSizeClick = (size: string) => {
     setSelectedSize(size);
-    const isAvailable = sizeAvailability[size] ?? true;
-    const stockCount = sizeStock[size] ?? 0;
+    const isAvailable = sizeData.availability[size] ?? false;
+    const stockCount = sizeData.stock[size] ?? 0;
     onSizeChange?.(size, isAvailable);
     onStockChange?.(isAvailable ? stockCount : 0);
   };
 
-  // Parse sizes for display (already computed in useEffect)
-  const parseSizes = (sizeString?: string): string[] => {
-    if (!sizeString) return [];
-    
-    const match = sizeString.match(/US\s*(\d+)-(\d+)/i);
-    if (match) {
-      const start = parseInt(match[1], 10);
-      const end = parseInt(match[2], 10);
-      const sizesArray: string[] = [];
-      
-      for (let i = start; i <= end; i++) {
-        sizesArray.push(`${i}`);
-      }
-      return sizesArray;
-    }
-    
-    const singleMatch = sizeString.match(/US\s*(\d+)/i);
-    if (singleMatch) {
-      return [singleMatch[1]];
-    }
-    
-    return ["7", "7.5", "8", "8.5", "9", "9.5", "10", "10.5", "11", "11.5", "12"];
-  };
-
-  const availableSizes = parseSizes(sizes);
-
-  if (availableSizes.length === 0) {
+  if (sizeData.sizes.length === 0) {
     return null;
   }
 
@@ -131,8 +105,8 @@ export function SizeSelector({ sizes, onSizeChange, onStockChange, onAllSizesCha
          <SizeGuide />
       </div>
       <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-        {availableSizes.map((size) => {
-          const isAvailable = sizeAvailability[size] ?? true;
+        {sizeData.sizes.map((size) => {
+          const isAvailable = sizeData.availability[size] ?? false;
           return (
             <button
               key={size}
@@ -151,11 +125,13 @@ export function SizeSelector({ sizes, onSizeChange, onStockChange, onAllSizesCha
           );
         })}
       </div>
-      {sizes && (
-        <p className="text-xs font-mono text-muted-foreground">
-          Range: {sizes}
-        </p>
-      )}
+      {!variants || variants.length === 0 ? (
+        sizes && (
+          <p className="text-xs font-mono text-muted-foreground">
+            Range: {sizes}
+          </p>
+        )
+      ) : null}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { Product } from "@shared/products";
 import { Star } from "lucide-react";
 import { SizeSelector } from "./size-selector";
@@ -14,6 +14,11 @@ interface ProductInfoProps {
 
 export function ProductInfo({ product, onSizeSelectionChange }: ProductInfoProps) {
   const [selectedSizeInStock, setSelectedSizeInStock] = useState(true);
+
+  const handleSizeChange = useCallback((size: string, inStock: boolean) => {
+    setSelectedSizeInStock(inStock);
+    onSizeSelectionChange?.(size, inStock);
+  }, [onSizeSelectionChange]);
   // Helper to safely convert to number
   const toNumber = (value: number | string | null | undefined): number => {
     if (value === null || value === undefined) return 0;
@@ -137,15 +142,13 @@ export function ProductInfo({ product, onSizeSelectionChange }: ProductInfoProps
       </div>
 
       {/* Size Selector */}
-      {product.specifications?.Size && (
+      {(product.variants && product.variants.length > 0) || product.specifications?.Size ? (
         <SizeSelector 
-          sizes={product.specifications.Size} 
-          onSizeChange={(size, inStock) => {
-            setSelectedSizeInStock(inStock);
-            onSizeSelectionChange?.(size, inStock);
-          }}
+          variants={product.variants}
+          sizes={product.specifications?.Size} 
+          onSizeChange={handleSizeChange}
         />
-      )}
+      ) : null}
 
       {/* Stock status */}
       <div className="flex items-center gap-2">

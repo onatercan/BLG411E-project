@@ -123,10 +123,11 @@ export function ProductInfoTop({
       </div>
 
       {/* Size Selector */}
-      {product.specifications?.Size && (
+      {(product.variants && product.variants.length > 0) || product.specifications?.Size ? (
         <div className="py-1">
           <SizeSelector
-            sizes={product.specifications.Size}
+            variants={product.variants}
+            sizes={product.specifications?.Size}
             onSizeChange={(size, inStock) => {
               setSelectedSizeInStock(inStock);
               onSizeSelectionChange?.(size, inStock);
@@ -141,7 +142,7 @@ export function ProductInfoTop({
             }}
           />
         </div>
-      )}
+      ) : null}
 
       {/* Stock status */}
       <div className="font-mono text-xs uppercase tracking-wider">

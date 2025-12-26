@@ -83,6 +83,7 @@ export class ProductsService {
     const order = sortOrder === 'ASC' ? 'ASC' : 'DESC';
 
     query.orderBy(`product.${sortField}`, order);
+    query.leftJoinAndSelect('product.variants', 'variants');
 
     const [products, total] = await query
       .take(limit)
@@ -296,6 +297,7 @@ export class ProductsService {
 
     const recommended = await this.productRepository
       .createQueryBuilder('product')
+      .leftJoinAndSelect('product.variants', 'variants')
       .where('product.category = :category', {
         category: currentProduct.category,
       })

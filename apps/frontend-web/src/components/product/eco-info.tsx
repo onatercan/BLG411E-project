@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { Leaf, Package, Recycle } from "lucide-react";
 import { Product } from "@shared/products";
 
@@ -8,8 +9,24 @@ interface EcoInfoProps {
 }
 
 export function EcoInfo({ product }: EcoInfoProps) {
-  // Mock sustainability data
-  const sustainabilityScore = Math.floor(Math.random() * 31) + 70; // 70-100
+  const { sustainabilityScore, recycledPercentage } = useMemo(() => {
+    const hashString = (str: string) => {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        const char = str.charCodeAt(i);
+        hash = ((hash << 5) - hash) + char;
+        hash = hash & hash;
+      }
+      return Math.abs(hash);
+    };
+
+    const productHash = hashString(product.id);
+    const sustainabilityScore = (productHash % 31) + 70;
+    const recycledPercentage = (productHash % 30) + 30;
+
+    return { sustainabilityScore, recycledPercentage };
+  }, [product.id]);
+
   const isEcoFriendly = sustainabilityScore >= 85;
 
   return (
@@ -62,7 +79,7 @@ export function EcoInfo({ product }: EcoInfoProps) {
         <div className="flex items-start gap-3">
           <Recycle className="w-4 h-4 text-success mt-0.5 flex-shrink-0" />
           <div className="text-xs text-foreground">
-            <strong>Materials:</strong> Made with {Math.floor(Math.random() * 30) + 30}% recycled materials. Carbon-neutral shipping available.
+            <strong>Materials:</strong> Made with {recycledPercentage}% recycled materials. Carbon-neutral shipping available.
           </div>
         </div>
       </div>

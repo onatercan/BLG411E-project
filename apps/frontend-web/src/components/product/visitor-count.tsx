@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Users } from "lucide-react";
 
 interface VisitorCountProps {
@@ -10,25 +10,49 @@ interface VisitorCountProps {
 export function VisitorCount({ productId }: VisitorCountProps) {
   const [viewerCount, setViewerCount] = useState<number>(() => {
     if (typeof window !== 'undefined') {
-      // Get count from localStorage or generate random count for demo
       const saved = localStorage.getItem(`visitor_count_${productId}`);
       if (saved) {
         return parseInt(saved, 10);
       }
-      // Generate random initial count between 15-35 for demo
-      const randomCount = Math.floor(Math.random() * 21) + 15;
+      const hashString = (str: string) => {
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) {
+          const char = str.charCodeAt(i);
+          hash = ((hash << 5) - hash) + char;
+          hash = hash & hash;
+        }
+        return Math.abs(hash);
+      };
+      const productHash = hashString(productId);
+      const randomCount = (productHash % 21) + 15;
       return randomCount;
     }
     return 20;
   });
 
+  const hasIncremented = useRef<string | null>(null);
+
   useEffect(() => {
-    // Update visitor count in localStorage on mount
-    const increment = Math.floor(Math.random() * 3) + 1; // Random increment 1-3
-    const newCount = viewerCount + increment;
-    setViewerCount(newCount);
-    localStorage.setItem(`visitor_count_${productId}`, newCount.toString());
-  }, [productId]); // Only run once on mount
+    if (hasIncremented.current === productId) return;
+    
+    const hashString = (str: string) => {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        const char = str.charCodeAt(i);
+        hash = ((hash << 5) - hash) + char;
+        hash = hash & hash;
+      }
+      return Math.abs(hash);
+    };
+    
+    const increment = (hashString(productId) % 3) + 1;
+    setViewerCount((prev) => {
+      const newCount = prev + increment;
+      localStorage.setItem(`visitor_count_${productId}`, newCount.toString());
+      hasIncremented.current = productId;
+      return newCount;
+    });
+  }, [productId]);
 
   return (
     <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">

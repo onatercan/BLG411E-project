@@ -3,6 +3,7 @@ import { AppDataSource } from './data-source';
 import { User, UserRole, UserStatus } from './entities/user.entity';
 import { Product } from './entities/product.entity';
 import { Review } from './entities/review.entity';
+import { ProductVariant } from './entities/product-variant.entity';
 import {
   Raffle,
   RaffleType,
@@ -21,11 +22,18 @@ async function seed() {
     const productRepository = AppDataSource.getRepository(Product);
     const reviewRepository = AppDataSource.getRepository(Review);
     const raffleRepository = AppDataSource.getRepository(Raffle);
+    const productVariantRepository =
+      AppDataSource.getRepository(ProductVariant);
 
     // Clear existing data (optional - comment out if you want to keep existing data)
     // Must clear in order: child tables first, then parent tables (due to foreign keys)
     console.log('Clearing existing data...');
     await reviewRepository.createQueryBuilder().delete().from(Review).execute();
+    await productVariantRepository
+      .createQueryBuilder()
+      .delete()
+      .from(ProductVariant)
+      .execute();
     await productRepository
       .createQueryBuilder()
       .delete()
@@ -359,6 +367,91 @@ async function seed() {
 
     const savedProducts = await productRepository.save(products);
     console.log(`Created ${savedProducts.length} products`);
+
+    // Create Product Variants
+    console.log('Creating product variants...');
+    const allVariants: ProductVariant[] = [];
+
+    const parseSizeRange = (sizeString: string): number[] => {
+      const match = sizeString.match(/US\s*(\d+)-(\d+)/i);
+      if (match) {
+        const start = parseInt(match[1], 10);
+        const end = parseInt(match[2], 10);
+        const sizes: number[] = [];
+        for (let i = start; i <= end; i++) {
+          sizes.push(i);
+        }
+        return sizes;
+      }
+      const singleMatch = sizeString.match(/US\s*(\d+)/i);
+      if (singleMatch) {
+        return [parseInt(singleMatch[1], 10)];
+      }
+      return [7, 8, 9, 10, 11, 12];
+    };
+
+    const getColorsForProduct = (productName: string): string[] => {
+      const name = productName.toLowerCase();
+      if (name.includes('nike air max 270')) {
+        return ['Black/White', 'White/Black', 'Grey/White'];
+      }
+      if (name.includes('ultraboost')) {
+        return ['Core Black/White', 'White/Black', 'Grey'];
+      }
+      if (name.includes('jordan 1')) {
+        return ['Bred (Black/Red)', 'Black/White', 'White/Black'];
+      }
+      if (name.includes('new balance')) {
+        return ['Grey', 'Navy', 'Black'];
+      }
+      if (name.includes('converse')) {
+        return ['Black', 'White', 'Red'];
+      }
+      if (name.includes('vans')) {
+        return ['Black/White', 'White/Black', 'Navy'];
+      }
+      if (name.includes('air force')) {
+        return ['White', 'Black', 'Grey'];
+      }
+      if (name.includes('yeezy')) {
+        return ['Zebra', 'Black', 'Grey'];
+      }
+      if (name.includes('custom 3d')) {
+        return ['Customizable', 'Black', 'White'];
+      }
+      return ['Black', 'White'];
+    };
+
+    for (const product of savedProducts) {
+      const sizeString = product.specifications?.Size || 'US 7-12';
+      const sizes = parseSizeRange(sizeString);
+      const colors = getColorsForProduct(product.name);
+
+      let variantIndex = 0;
+      for (const size of sizes) {
+        for (const color of colors) {
+          const stockQuantity = Math.floor(Math.random() * 20) + 1;
+          const sku = `${product.name
+            .replace(/\s+/g, '-')
+            .toUpperCase()}-${size}-${color.replace(/\s+/g, '-').toUpperCase()}-${variantIndex}`;
+
+          allVariants.push(
+            productVariantRepository.create({
+              productId: product.id,
+              sku,
+              size: size.toString(),
+              color,
+              stockQuantity,
+              priceModifier: 0,
+            }),
+          );
+          variantIndex++;
+        }
+      }
+    }
+
+    const savedVariants = await productVariantRepository.save(allVariants);
+    console.log(`Created ${savedVariants.length} product variants`);
 
     // Create Reviews
     console.log('Creating reviews...');
@@ -930,6 +1023,7 @@ async function seed() {
     console.log(`\nCreated:`);
     console.log(`- ${savedUsers.length} users`);
     console.log(`- ${savedProducts.length} products`);
+    console.log(`- ${savedVariants.length} product variants`);
     console.log(`- ${savedReviews.length} reviews`);
     console.log(`- ${savedRaffles.length} raffles`);
     console.log('\n📧 Test user credentials:');

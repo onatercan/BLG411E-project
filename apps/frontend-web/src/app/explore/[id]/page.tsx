@@ -32,43 +32,43 @@ export default function ProductDetailPage() {
 
   // Track recently viewed
   useEffect(() => {
-    if (product) {
-      const saved = localStorage.getItem(RECENTLY_VIEWED_KEY);
-      let recent: any[] = saved ? JSON.parse(saved) : [];
+    if (!product || !product.id) return;
+    
+    const saved = localStorage.getItem(RECENTLY_VIEWED_KEY);
+    let recent: any[] = saved ? JSON.parse(saved) : [];
 
-      // Remove current product if exists
-      recent = recent.filter((item) => item.id !== productId);
+    // Remove current product if exists
+    recent = recent.filter((item) => item.id !== productId);
 
-      // Add current product to the beginning
-      const toNumber = (value: number | string | null | undefined): number => {
-        if (value === null || value === undefined) return 0;
-        return typeof value === "number"
-          ? value
-          : parseFloat(String(value)) || 0;
-      };
+    // Add current product to the beginning
+    const toNumber = (value: number | string | null | undefined): number => {
+      if (value === null || value === undefined) return 0;
+      return typeof value === "number"
+        ? value
+        : parseFloat(String(value)) || 0;
+    };
 
-      const finalPrice =
-        product.salePrice &&
-        toNumber(product.salePrice) < toNumber(product.price)
-          ? product.salePrice
-          : product.price;
+    const finalPrice =
+      product.salePrice &&
+      toNumber(product.salePrice) < toNumber(product.price)
+        ? product.salePrice
+        : product.price;
 
-      recent.unshift({
-        id: product.id,
-        name: product.name,
-        price: new Intl.NumberFormat("en-US", {
-          style: "currency",
-          currency: "USD",
-        }).format(toNumber(finalPrice)),
-        image: getImageUrl(product.images[0] || ""),
-      });
+    recent.unshift({
+      id: product.id,
+      name: product.name,
+      price: new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+      }).format(toNumber(finalPrice)),
+      image: getImageUrl(product.images[0] || ""),
+    });
 
-      // Keep only last 10
-      recent = recent.slice(0, 10);
+    // Keep only last 10
+    recent = recent.slice(0, 10);
 
-      localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(recent));
-    }
-  }, [product, productId]);
+    localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(recent));
+  }, [product?.id, productId]);
 
   if (isLoading) {
     return (
