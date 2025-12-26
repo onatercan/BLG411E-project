@@ -18,11 +18,14 @@ export default class ObjectViewer {
   autoRotateSpeed = 1;
 
   // stores absolute transform values for textures (not relative tiling/offset)
-  textureTransforms: Record<string, { size: number, offset: number }> = {};
+  textureTransforms: Record<string, { size: number; offset: number }> = {};
 
   // to cache initial configs before the model is loaded
   cachedColorConfigs: Record<string, string> = {};
-  cachedTextureConfigs: Record<string, { texture: THREE.Texture, transparent: boolean }> = {};
+  cachedTextureConfigs: Record<
+    string,
+    { texture: THREE.Texture; transparent: boolean }
+  > = {};
 
   scene!: THREE.Scene;
   camera!: THREE.PerspectiveCamera;
@@ -43,10 +46,8 @@ export default class ObjectViewer {
     this.modelName = options.modelName;
 
     if (options.scale) this.scale = options.scale;
-    if (options.autoRotate !== undefined)
-      this.autoRotate = options.autoRotate;
-    if (options.autoRotateSpeed)
-      this.autoRotateSpeed = options.autoRotateSpeed;
+    if (options.autoRotate !== undefined) this.autoRotate = options.autoRotate;
+    if (options.autoRotateSpeed) this.autoRotateSpeed = options.autoRotateSpeed;
 
     this.init();
   }
@@ -75,10 +76,7 @@ export default class ObjectViewer {
 
     this.camera.position.set(-10, 10, 0);
 
-    this.controls = new OrbitControls(
-      this.camera,
-      this.renderer.domElement
-    );
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.target.set(0, 0, 0);
     this.controls.minPolarAngle = 0;
     this.controls.maxPolarAngle = Math.PI * 0.5;
@@ -99,7 +97,6 @@ export default class ObjectViewer {
     this.loadModel();
     this.animate();
   }
-
 
   private createStarfield() {
     const starGeometry = new THREE.BufferGeometry();
@@ -138,9 +135,8 @@ export default class ObjectViewer {
   }
 
   private async loadModel() {
-
     const loader = new GLTFLoader();
-    loader.load(`models/${this.modelName}.glb`, (gltf) => {
+    loader.load(`../models/${this.modelName}.glb`, (gltf) => {
       this.model = gltf.scene;
       this.model.scale.set(this.scale, this.scale, this.scale);
 
@@ -155,7 +151,9 @@ export default class ObjectViewer {
       }
       this.cachedColorConfigs = {};
 
-      for (const [partName, { texture, transparent }] of Object.entries(this.cachedTextureConfigs)) {
+      for (const [partName, { texture, transparent }] of Object.entries(
+        this.cachedTextureConfigs
+      )) {
         this.applyTexture(partName, texture, transparent);
       }
       this.cachedTextureConfigs = {};
@@ -204,10 +202,17 @@ export default class ObjectViewer {
   }
 
   // Applies texture to the mesh
-  public applyTexture(partName: string, texture: THREE.Texture, isTransparent: boolean) {
+  public applyTexture(
+    partName: string,
+    texture: THREE.Texture,
+    isTransparent: boolean
+  ) {
     if (!this.model) {
       // cache the config if the model is not loaded yet
-      this.cachedTextureConfigs[partName] = { texture, transparent: isTransparent };
+      this.cachedTextureConfigs[partName] = {
+        texture,
+        transparent: isTransparent,
+      };
       return;
     }
 
@@ -223,15 +228,18 @@ export default class ObjectViewer {
     mat.needsUpdate = true;
   }
 
-  public applyTextureByUrl(partName: string, url: string, isTransparent: boolean = false, flipY: boolean = false) {
-    this.textureLoader.load(url,
-      (texture) => {
-        texture.flipY = flipY;
-        texture.magFilter = THREE.NearestFilter;
-        texture.minFilter = THREE.NearestFilter;
-        this.applyTexture(partName, texture, isTransparent);
-      }
-    );
+  public applyTextureByUrl(
+    partName: string,
+    url: string,
+    isTransparent: boolean = false,
+    flipY: boolean = false
+  ) {
+    this.textureLoader.load(url, (texture) => {
+      texture.flipY = flipY;
+      texture.magFilter = THREE.NearestFilter;
+      texture.minFilter = THREE.NearestFilter;
+      this.applyTexture(partName, texture, isTransparent);
+    });
 
     // unload previous texture if any
     const mesh = this.model?.getObjectByName(partName);
@@ -266,7 +274,10 @@ export default class ObjectViewer {
       return;
     }
 
-    this.textureTransforms[partName] = this.textureTransforms[partName] || { size: 1, offset: 0 };
+    this.textureTransforms[partName] = this.textureTransforms[partName] || {
+      size: 1,
+      offset: 0,
+    };
     this.textureTransforms[partName].size = size;
 
     this.updateTextureTilingAndOffset(mesh);
@@ -281,7 +292,10 @@ export default class ObjectViewer {
       return;
     }
 
-    this.textureTransforms[partName] = this.textureTransforms[partName] || { size: 1, offset: 0 };
+    this.textureTransforms[partName] = this.textureTransforms[partName] || {
+      size: 1,
+      offset: 0,
+    };
     this.textureTransforms[partName].offset = offset;
 
     this.updateTextureTilingAndOffset(mesh);
@@ -298,8 +312,7 @@ export default class ObjectViewer {
   }
 
   public destroy() {
-    if (this.animationId)
-      cancelAnimationFrame(this.animationId);
+    if (this.animationId) cancelAnimationFrame(this.animationId);
 
     if (this.stars) {
       this.stars.geometry.dispose();
