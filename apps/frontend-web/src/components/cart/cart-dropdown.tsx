@@ -6,6 +6,7 @@ import { ShoppingCart, X } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useState, useRef, useEffect } from "react";
+import { getImageUrl } from "@/lib/utils";
 
 export function CartDropdown() {
   const { items, removeItem, updateQuantity, totalItems, totalPrice } =
@@ -86,10 +87,11 @@ export function CartDropdown() {
                     >
                       {item.image && (
                         <Image
-                          src={item.image}
+                          src={getImageUrl(item.image)}
                           alt={item.productName}
                           fill
                           className="object-cover"
+                          unoptimized={true}
                         />
                       )}
                     </Link>

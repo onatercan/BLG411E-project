@@ -11,9 +11,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 interface Props {
   value: string | null;
   onChange: (addressId: string) => void;
+  headerAction?: React.ReactNode;
 }
 
-export function AddressSelector({ value, onChange }: Props) {
+export function AddressSelector({ value, onChange, headerAction }: Props) {
   const { data, isLoading } = useQuery({
     queryKey: ["addresses"],
     queryFn: () => api.addresses.getAll(),
@@ -32,9 +33,12 @@ export function AddressSelector({ value, onChange }: Props) {
     return (
       <Card className="rounded-none">
         <CardHeader>
-          <CardTitle className="uppercase tracking-wider text-sm">
-            Shipping Address
-          </CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="uppercase tracking-wider text-sm">
+              Shipping Address
+            </CardTitle>
+            {headerAction}
+          </div>
         </CardHeader>
         <CardContent className="space-y-3">
           <Skeleton className="h-4 w-1/3" />
@@ -47,9 +51,12 @@ export function AddressSelector({ value, onChange }: Props) {
   return (
     <Card className="rounded-none">
       <CardHeader>
-        <CardTitle className="uppercase tracking-wider text-sm">
-          Shipping Address
-        </CardTitle>
+        <div className="flex items-center justify-between">
+          <CardTitle className="uppercase tracking-wider text-sm">
+            Shipping Address
+          </CardTitle>
+          {headerAction}
+        </div>
       </CardHeader>
       <CardContent>
         {addresses.length === 0 ? (

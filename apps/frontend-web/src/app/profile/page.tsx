@@ -557,12 +557,14 @@ function PaymentMethodsTab({
   const [formData, setFormData] = useState<CreatePaymentMethodRequest>({
     type: "card",
     last4: "",
-    brand: "",
+    brand: "card",
     expiryMonth: undefined,
     expiryYear: undefined,
     holderName: "",
     isDefault: false,
   });
+  const [cardNumber, setCardNumber] = useState("");
+  const [cvv, setCvv] = useState("");
 
   useEffect(() => {
     if (editingPayment) {
@@ -575,29 +577,44 @@ function PaymentMethodsTab({
         holderName: editingPayment.holderName || "",
         isDefault: editingPayment.isDefault,
       });
+      setCardNumber(`**** **** **** ${editingPayment.last4}`);
+      setCvv("");
     } else {
       setFormData({
         type: "card",
         last4: "",
-        brand: "",
+        brand: "card",
         expiryMonth: undefined,
         expiryYear: undefined,
         holderName: "",
         isDefault: false,
       });
+      setCardNumber("");
+      setCvv("");
     }
   }, [editingPayment]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      let submitData = { ...formData };
+      if (!editingPayment) {
+        const cardNumberDigits = cardNumber.replace(/\s/g, "");
+        if (cardNumberDigits.length < 4) {
+          alert("Please enter a valid card number");
+          return;
+        }
+        submitData.last4 = cardNumberDigits.slice(-4);
+      }
       if (editingPayment) {
-        await api.paymentMethods.update(editingPayment.id, formData);
+        await api.paymentMethods.update(editingPayment.id, submitData);
       } else {
-        await api.paymentMethods.create(formData);
+        await api.paymentMethods.create(submitData);
       }
       setPaymentDialogOpen(false);
       setEditingPayment(null);
+      setCardNumber("");
+      setCvv("");
       onRefresh();
     } catch (error) {
       console.error("Failed to save payment method:", error);
@@ -654,35 +671,24 @@ function PaymentMethodsTab({
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid gap-2">
-                <Label htmlFor="type" className="uppercase text-xs font-bold">Type</Label>
+                <Label htmlFor="cardNumber" className="uppercase text-xs font-bold">Card Number</Label>
                 <Input
-                  id="type"
-                  value={formData.type}
-                  onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+                  id="cardNumber"
+                  type="text"
+                  value={cardNumber}
+                  onChange={(e) => {
+                    if (editingPayment) return;
+                    const value = e.target.value.replace(/\s/g, "");
+                    if (value.length <= 16 && /^\d*$/.test(value)) {
+                      const formatted = value.match(/.{1,4}/g)?.join(" ") || value;
+                      setCardNumber(formatted);
+                    }
+                  }}
                   className="rounded-none"
-                  required
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="brand" className="uppercase text-xs font-bold">Brand</Label>
-                <Input
-                  id="brand"
-                  value={formData.brand}
-                  onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
-                  className="rounded-none"
-                  required
-                  placeholder="Visa, Mastercard, etc."
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="last4" className="uppercase text-xs font-bold">Last 4 Digits</Label>
-                <Input
-                  id="last4"
-                  value={formData.last4}
-                  onChange={(e) => setFormData({ ...formData, last4: e.target.value })}
-                  className="rounded-none"
-                  required
-                  maxLength={4}
+                  placeholder="1234 5678 9012 3456"
+                  maxLength={19}
+                  required={!editingPayment}
+                  disabled={!!editingPayment}
                 />
               </div>
               <div className="grid gap-2">
@@ -692,11 +698,13 @@ function PaymentMethodsTab({
                   value={formData.holderName}
                   onChange={(e) => setFormData({ ...formData, holderName: e.target.value })}
                   className="rounded-none"
+                  placeholder="John Doe"
+                  required
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-2">
-                  <Label htmlFor="expiryMonth" className="uppercase text-xs font-bold">Month</Label>
+                  <Label htmlFor="expiryMonth" className="uppercase text-xs font-bold">Expiration Month</Label>
                   <Input
                     id="expiryMonth"
                     type="number"
@@ -705,10 +713,12 @@ function PaymentMethodsTab({
                     value={formData.expiryMonth || ""}
                     onChange={(e) => setFormData({ ...formData, expiryMonth: e.target.value ? parseInt(e.target.value) : undefined })}
                     className="rounded-none"
+                    placeholder="MM"
+                    required
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="expiryYear" className="uppercase text-xs font-bold">Year</Label>
+                  <Label htmlFor="expiryYear" className="uppercase text-xs font-bold">Expiration Year</Label>
                   <Input
                     id="expiryYear"
                     type="number"
@@ -716,8 +726,29 @@ function PaymentMethodsTab({
                     value={formData.expiryYear || ""}
                     onChange={(e) => setFormData({ ...formData, expiryYear: e.target.value ? parseInt(e.target.value) : undefined })}
                     className="rounded-none"
+                    placeholder="YYYY"
+                    required
                   />
                 </div>
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="cvv" className="uppercase text-xs font-bold">CVV</Label>
+                <Input
+                  id="cvv"
+                  type="text"
+                  value={cvv}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/\D/g, "");
+                    if (value.length <= 4) {
+                      setCvv(value);
+                    }
+                  }}
+                  className="rounded-none"
+                  placeholder="123"
+                  maxLength={4}
+                  required={!editingPayment}
+                  disabled={!!editingPayment}
+                />
               </div>
               <div className="flex items-center gap-2">
                 <input

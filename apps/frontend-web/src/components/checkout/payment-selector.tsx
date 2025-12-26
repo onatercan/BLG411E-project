@@ -11,9 +11,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 interface Props {
   value: string | null;
   onChange: (paymentMethodId: string) => void;
+  headerAction?: React.ReactNode;
 }
 
-export function PaymentSelector({ value, onChange }: Props) {
+export function PaymentSelector({ value, onChange, headerAction }: Props) {
   const { data, isLoading } = useQuery({
     queryKey: ["payment-methods"],
     queryFn: () => api.paymentMethods.getAll(),
@@ -32,9 +33,12 @@ export function PaymentSelector({ value, onChange }: Props) {
     return (
       <Card className="rounded-none">
         <CardHeader>
-          <CardTitle className="uppercase tracking-wider text-sm">
-            Payment Method
-          </CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="uppercase tracking-wider text-sm">
+              Payment Method
+            </CardTitle>
+            {headerAction}
+          </div>
         </CardHeader>
         <CardContent className="space-y-3">
           <Skeleton className="h-4 w-1/4" />
@@ -47,9 +51,12 @@ export function PaymentSelector({ value, onChange }: Props) {
   return (
     <Card className="rounded-none">
       <CardHeader>
-        <CardTitle className="uppercase tracking-wider text-sm">
-          Payment Method
-        </CardTitle>
+        <div className="flex items-center justify-between">
+          <CardTitle className="uppercase tracking-wider text-sm">
+            Payment Method
+          </CardTitle>
+          {headerAction}
+        </div>
       </CardHeader>
       <CardContent>
         {methods.length === 0 ? (

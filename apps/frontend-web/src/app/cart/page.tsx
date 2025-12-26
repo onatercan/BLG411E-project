@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoginDialog } from "@/components/auth/login-dialog";
+import { getImageUrl } from "@/lib/utils";
 
 export default function CartPage() {
   const {
@@ -86,10 +87,11 @@ export default function CartPage() {
                         >
                           {item.image && (
                             <Image
-                              src={item.image}
+                              src={getImageUrl(item.image)}
                               alt={item.productName}
                               fill
                               className="object-cover"
+                              unoptimized={true}
                             />
                           )}
                         </Link>
