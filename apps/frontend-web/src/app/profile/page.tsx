@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/contexts/auth-context";
+import { useRecentActivity } from "@/hooks/use-recent-activity";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,9 +14,11 @@ import { Address, CreateAddressRequest } from "@shared/addresses";
 import { PaymentMethod, CreatePaymentMethodRequest } from "@shared/payment-methods";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { ShoppingBag, Ticket } from "lucide-react";
 
 export default function ProfilePage() {
   const { user, logout, isLoading } = useAuth();
+  const { activities } = useRecentActivity();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
@@ -158,9 +161,45 @@ export default function ProfilePage() {
 
             <div className="mt-12 pt-12 border-t border-dashed border-border">
               <h3 className="text-xl font-bold uppercase mb-4">Recent Activity</h3>
-              <div className="bg-secondary/10 p-4 font-mono text-sm text-muted-foreground text-center">
-                NO RECENT ACTIVITY FOUND
-              </div>
+              {activities.length === 0 ? (
+                <div className="bg-secondary/10 p-4 font-mono text-sm text-muted-foreground text-center">
+                  NO RECENT ACTIVITY FOUND
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {activities.slice(0, 10).map((activity) => (
+                    <div
+                      key={activity.id}
+                      className="border border-border p-4 bg-secondary/5 flex items-start gap-4"
+                    >
+                      <div className="flex-shrink-0 mt-1">
+                        {activity.type === "order" ? (
+                          <ShoppingBag className="h-5 w-5 text-primary" />
+                        ) : (
+                          <Ticket className="h-5 w-5 text-error" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-bold uppercase text-sm mb-1">
+                          {activity.title}
+                        </p>
+                        <p className="text-xs text-muted-foreground font-mono mb-2">
+                          {activity.description}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(activity.timestamp).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="mt-8 pt-8 border-t border-dashed border-border">

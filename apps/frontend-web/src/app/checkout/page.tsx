@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { LoginDialog } from "@/components/auth/login-dialog";
 import { AddressSelector } from "@/components/checkout/address-selector";
 import { PaymentSelector } from "@/components/checkout/payment-selector";
@@ -22,6 +23,7 @@ import { Plus } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { useCart } from "@/contexts/cart-context";
 import { useCreateOrder } from "@/hooks/use-order";
+import { useRecentActivity } from "@/hooks/use-recent-activity";
 import { api } from "@/lib/api";
 import { CreateAddressRequest } from "@shared/addresses";
 import { CreatePaymentMethodRequest } from "@shared/payment-methods";
@@ -30,6 +32,7 @@ export default function CheckoutPage() {
   const { items, clearCart, totalPrice } = useCart();
   const { user } = useAuth();
   const router = useRouter();
+  const { addActivity } = useRecentActivity();
   const [addressId, setAddressId] = useState<string | null>(null);
   const [paymentMethodId, setPaymentMethodId] = useState<string | null>(null);
   const [showLoginDialog, setShowLoginDialog] = useState(false);
@@ -158,12 +161,29 @@ export default function CheckoutPage() {
         })),
         totalAmount: totals.total,
       });
+      
+      addActivity({
+        type: "order",
+        title: "Order Placed",
+        description: `Order #${order.id.slice(0, 8).toUpperCase()} placed successfully`,
+        metadata: {
+          orderId: order.id,
+          orderTotal: totals.total,
+        },
+      });
+      
+      toast.success("Order placed successfully!", {
+        description: `Your order has been confirmed. Order #${order.id.slice(0, 8).toUpperCase()}`,
+      });
+      
       clearCart();
       router.push(`/orders/${order.id}`);
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Failed to place order";
-      alert(message);
+      toast.error("Failed to place order", {
+        description: message,
+      });
     }
   };
 

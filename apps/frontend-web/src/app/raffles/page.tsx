@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -28,35 +28,56 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/auth-context";
+import { useRecentActivity } from "@/hooks/use-recent-activity";
 import { api } from "@/lib/api";
 import { Raffle } from "@shared/raffles";
 import { getImageUrl } from "@/lib/utils";
+import { toast } from "sonner";
 import { Lock } from "lucide-react";
 import { Clock } from "lucide-react";
 
-function toMs(dateLike: string | undefined) {
+function toMs(dateLike: string | null | undefined) {
   if (!dateLike) return null;
   const ms = Date.parse(dateLike);
   return Number.isFinite(ms) ? ms : null;
 }
 
-function CountdownTimer({ targetDate }: { targetDate: string | undefined }) {
+function getRaffleEndDate(raffle: Raffle): string | null {
+  if (!raffle.winnerSelectionStartedAt) return null;
+  const startMs = toMs(raffle.winnerSelectionStartedAt);
+  if (startMs === null) return null;
+  return new Date(startMs + 60000).toISOString();
+}
+
+function CountdownTimer({
+  targetDate,
+  onEnd,
+}: {
+  targetDate: string | undefined;
+  onEnd?: () => void;
+}) {
   const [timeRemaining, setTimeRemaining] = useState<{
     days: number;
     hours: number;
     minutes: number;
     seconds: number;
   } | null>(null);
+  const [hasEnded, setHasEnded] = useState(false);
+  const onEndCalledRef = useRef(false);
 
   useEffect(() => {
     if (!targetDate) {
       setTimeRemaining(null);
+      setHasEnded(false);
+      onEndCalledRef.current = false;
       return;
     }
 
     const targetMs = toMs(targetDate);
     if (targetMs === null) {
       setTimeRemaining(null);
+      setHasEnded(false);
+      onEndCalledRef.current = false;
       return;
     }
 
@@ -66,6 +87,11 @@ function CountdownTimer({ targetDate }: { targetDate: string | undefined }) {
 
       if (diff <= 0) {
         setTimeRemaining({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+        setHasEnded(true);
+        if (!onEndCalledRef.current && onEnd) {
+          onEndCalledRef.current = true;
+          onEnd();
+        }
         return;
       }
 
@@ -77,19 +103,23 @@ function CountdownTimer({ targetDate }: { targetDate: string | undefined }) {
       const seconds = Math.floor((diff % (1000 * 60)) / 1000);
 
       setTimeRemaining({ days, hours, minutes, seconds });
+      setHasEnded(false);
     };
 
     updateTimer();
     const interval = setInterval(updateTimer, 1000);
 
     return () => clearInterval(interval);
-  }, [targetDate]);
+  }, [targetDate, onEnd]);
 
   if (!timeRemaining) return null;
 
   const { days, hours, minutes, seconds } = timeRemaining;
 
-  if (days === 0 && hours === 0 && minutes === 0 && seconds === 0) {
+  if (
+    hasEnded ||
+    (days === 0 && hours === 0 && minutes === 0 && seconds === 0)
+  ) {
     return (
       <div className="flex items-center gap-2 text-xs uppercase tracking-widest font-mono text-muted-foreground">
         <Clock className="h-4 w-4" />
@@ -119,10 +149,11 @@ function CountdownTimer({ targetDate }: { targetDate: string | undefined }) {
 
 function isPreviousHybrid(
   status: string | undefined,
-  dateIso: string | undefined
-) {
+  endDate: string | null | undefined
+): boolean {
   if (status === "ended") return true;
-  const ms = toMs(dateIso);
+  if (!endDate) return false;
+  const ms = toMs(endDate);
   if (ms === null) return false;
   return ms < Date.now();
 }
@@ -280,6 +311,7 @@ const levels = [
 
 export default function RafflesPage() {
   const { user } = useAuth();
+  const { addActivity } = useRecentActivity();
   const [showOnboarding, setShowOnboarding] = useState(true);
   const [timeFilter, setTimeFilter] = useState<"upcoming" | "previous">(
     "upcoming"
@@ -319,8 +351,8 @@ export default function RafflesPage() {
     }
   }, []);
 
-  useEffect(() => {
-    async function loadRaffles() {
+  const loadRaffles = useMemo(() => {
+    return async () => {
       try {
         setIsLoading(true);
         const response = await api.raffles.getAll();
@@ -334,9 +366,12 @@ export default function RafflesPage() {
       } finally {
         setIsLoading(false);
       }
-    }
-    loadRaffles();
+    };
   }, [user]);
+
+  useEffect(() => {
+    loadRaffles();
+  }, [loadRaffles]);
 
   const levelOrder = {
     Hobbyist: 0,
@@ -358,13 +393,17 @@ export default function RafflesPage() {
 
   const filteredSneakerRaffles = useMemo(() => {
     const sneakerRaffles = raffles.filter((r) => r.type === "sneaker");
-    const withMeta = sneakerRaffles.map((r) => ({
-      ...r,
-      __isPrevious: isPreviousHybrid(r.status, r.releaseDate),
-      __ms: toMs(r.releaseDate) ?? Number.POSITIVE_INFINITY,
-      __canAccess: canAccessRaffle(r),
-      __hasEntered: hasEnteredRaffle(r.id),
-    }));
+    const withMeta = sneakerRaffles.map((r) => {
+      const endDate = getRaffleEndDate(r);
+      return {
+        ...r,
+        __endDate: endDate,
+        __isPrevious: isPreviousHybrid(r.status, endDate),
+        __ms: toMs(endDate) ?? Number.POSITIVE_INFINITY,
+        __canAccess: canAccessRaffle(r),
+        __hasEntered: hasEnteredRaffle(r.id),
+      };
+    });
 
     const filtered = withMeta.filter((r) =>
       timeFilter === "previous" ? r.__isPrevious : !r.__isPrevious
@@ -379,13 +418,17 @@ export default function RafflesPage() {
 
   const filteredEventRaffles = useMemo(() => {
     const eventRaffles = raffles.filter((r) => r.type === "event");
-    const withMeta = eventRaffles.map((e) => ({
-      ...e,
-      __isPrevious: isPreviousHybrid(e.status, e.eventDate),
-      __ms: toMs(e.eventDate) ?? Number.POSITIVE_INFINITY,
-      __canAccess: canAccessRaffle(e),
-      __hasEntered: hasEnteredRaffle(e.id),
-    }));
+    const withMeta = eventRaffles.map((e) => {
+      const endDate = getRaffleEndDate(e);
+      return {
+        ...e,
+        __endDate: endDate,
+        __isPrevious: isPreviousHybrid(e.status, endDate),
+        __ms: toMs(endDate) ?? Number.POSITIVE_INFINITY,
+        __canAccess: canAccessRaffle(e),
+        __hasEntered: hasEnteredRaffle(e.id),
+      };
+    });
 
     const filtered = withMeta.filter((e) =>
       timeFilter === "previous" ? e.__isPrevious : !e.__isPrevious
@@ -574,15 +617,16 @@ export default function RafflesPage() {
                               {raffle.name}
                             </h3>
                             <p className="text-xs font-mono text-muted-foreground">
-                              {raffle.releaseDate
-                                ? new Date(
-                                    raffle.releaseDate
-                                  ).toLocaleDateString("en-US", {
-                                    month: "short",
-                                    day: "numeric",
-                                    year: "numeric",
-                                  })
-                                : "TBD"}
+                              {raffle.__endDate
+                                ? new Date(raffle.__endDate).toLocaleDateString(
+                                    "en-US",
+                                    {
+                                      month: "short",
+                                      day: "numeric",
+                                      year: "numeric",
+                                    }
+                                  )
+                                : "Not started"}
                             </p>
                           </div>
                           <div className="flex items-center justify-between pt-4 border-t border-border">
@@ -603,9 +647,12 @@ export default function RafflesPage() {
                               </p>
                             </div>
                           </div>
-                          {hasEntered && !isEnded && (
+                          {hasEntered && (
                             <div className="pt-4 border-t border-border">
-                              <CountdownTimer targetDate={raffle.releaseDate} />
+                              <CountdownTimer
+                                targetDate={raffle.__endDate ?? undefined}
+                                onEnd={loadRaffles}
+                              />
                             </div>
                           )}
                           <Dialog
@@ -671,20 +718,23 @@ export default function RafflesPage() {
                                     </div>
                                     <div>
                                       <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
-                                        Release Date
+                                        End Date
                                       </p>
                                       <p className="text-lg font-mono uppercase tracking-wider">
-                                        {(activeRaffle ?? raffle).releaseDate
-                                          ? new Date(
-                                              (
-                                                activeRaffle ?? raffle
-                                              ).releaseDate
-                                            ).toLocaleDateString("en-US", {
-                                              month: "short",
-                                              day: "numeric",
-                                              year: "numeric",
-                                            })
-                                          : "TBD"}
+                                        {(() => {
+                                          const endDate = activeRaffle
+                                            ? getRaffleEndDate(activeRaffle)
+                                            : raffle.__endDate;
+                                          return endDate
+                                            ? new Date(
+                                                endDate
+                                              ).toLocaleDateString("en-US", {
+                                                month: "short",
+                                                day: "numeric",
+                                                year: "numeric",
+                                              })
+                                            : "Not started";
+                                        })()}
                                       </p>
                                     </div>
                                     <div className="border-t border-border pt-4">
@@ -725,15 +775,33 @@ export default function RafflesPage() {
                                         </span>
                                       </p>
                                     </div>
-                                    {hasEntered && !isEnded && (
+                                    {hasEntered && (
                                       <div className="border-t border-border pt-4">
                                         <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
-                                          Time Remaining
+                                          {(() => {
+                                            const endDate = activeRaffle
+                                              ? getRaffleEndDate(activeRaffle)
+                                              : raffle.__endDate;
+                                            const endMs = toMs(
+                                              endDate ?? undefined
+                                            );
+                                            const isEnded =
+                                              endMs !== null &&
+                                              endMs < Date.now();
+                                            return isEnded
+                                              ? "Status"
+                                              : "Time Remaining";
+                                          })()}
                                         </p>
                                         <CountdownTimer
                                           targetDate={
-                                            (activeRaffle ?? raffle).releaseDate
+                                            activeRaffle
+                                              ? getRaffleEndDate(
+                                                  activeRaffle
+                                                ) ?? undefined
+                                              : raffle.__endDate ?? undefined
                                           }
+                                          onEnd={loadRaffles}
                                         />
                                       </div>
                                     )}
@@ -765,6 +833,27 @@ export default function RafflesPage() {
                                         if (!hasEntered && canAccess && user) {
                                           try {
                                             await api.raffles.enter(raffle.id);
+                                            const raffleName = (
+                                              activeRaffle ?? raffle
+                                            ).name;
+
+                                            addActivity({
+                                              type: "raffle_entry",
+                                              title: "Entered Raffle",
+                                              description: `Entered raffle: ${raffleName}`,
+                                              metadata: {
+                                                raffleId: raffle.id,
+                                                raffleName,
+                                              },
+                                            });
+
+                                            toast.success(
+                                              "Successfully entered raffle!",
+                                              {
+                                                description: `You've entered the ${raffleName} raffle`,
+                                              }
+                                            );
+
                                             const entriesResponse =
                                               await api.raffles.getMyEntries();
                                             setMyEntries(
@@ -772,10 +861,15 @@ export default function RafflesPage() {
                                             );
                                             setRaffleModalId(null);
                                           } catch (error) {
-                                            alert(
+                                            const message =
                                               error instanceof Error
                                                 ? error.message
-                                                : "Failed to enter raffle"
+                                                : "Failed to enter raffle";
+                                            toast.error(
+                                              "Failed to enter raffle",
+                                              {
+                                                description: message,
+                                              }
                                             );
                                           }
                                         }
@@ -873,8 +967,8 @@ export default function RafflesPage() {
                             </p>
                           )}
                           <p className="text-xs font-mono text-muted-foreground">
-                            {event.eventDate
-                              ? new Date(event.eventDate).toLocaleDateString(
+                            {event.__endDate
+                              ? new Date(event.__endDate).toLocaleDateString(
                                   "en-US",
                                   {
                                     month: "short",
@@ -882,7 +976,7 @@ export default function RafflesPage() {
                                     year: "numeric",
                                   }
                                 )
-                              : "TBD"}
+                              : "Not started"}
                           </p>
                         </div>
                         <div className="flex items-center justify-between pt-4 border-t border-border">
@@ -903,9 +997,12 @@ export default function RafflesPage() {
                             </p>
                           </div>
                         </div>
-                        {hasEntered && !isEnded && (
+                        {hasEntered && (
                           <div className="pt-4 border-t border-border">
-                            <CountdownTimer targetDate={event.eventDate} />
+                            <CountdownTimer
+                              targetDate={event.__endDate ?? undefined}
+                              onEnd={loadRaffles}
+                            />
                           </div>
                         )}
                         <Dialog
@@ -984,26 +1081,31 @@ export default function RafflesPage() {
                                         </p>
                                       </div>
                                     )}
-                                    {(activeEvent ?? event).eventDate && (
-                                      <div>
-                                        <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2 flex items-center gap-2">
-                                          <CalendarHeart
-                                            className="h-4 w-4 text-info"
-                                            aria-hidden
-                                          />
-                                          Date
-                                        </p>
-                                        <p className="text-lg font-mono uppercase tracking-wider">
-                                          {new Date(
-                                            (activeEvent ?? event).eventDate
-                                          ).toLocaleDateString("en-US", {
-                                            month: "short",
-                                            day: "numeric",
-                                            year: "numeric",
-                                          })}
-                                        </p>
-                                      </div>
-                                    )}
+                                    {(() => {
+                                      const endDate = activeEvent
+                                        ? getRaffleEndDate(activeEvent)
+                                        : event.__endDate;
+                                      return endDate ? (
+                                        <div>
+                                          <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2 flex items-center gap-2">
+                                            <CalendarHeart
+                                              className="h-4 w-4 text-info"
+                                              aria-hidden
+                                            />
+                                            End Date
+                                          </p>
+                                          <p className="text-lg font-mono uppercase tracking-wider">
+                                            {new Date(
+                                              endDate
+                                            ).toLocaleDateString("en-US", {
+                                              month: "short",
+                                              day: "numeric",
+                                              year: "numeric",
+                                            })}
+                                          </p>
+                                        </div>
+                                      ) : null;
+                                    })()}
                                     {(activeEvent ?? event).capacity && (
                                       <div>
                                         <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2 flex items-center gap-2">
@@ -1046,15 +1148,32 @@ export default function RafflesPage() {
                                       </span>
                                     </p>
                                   </div>
-                                  {hasEntered && !isEnded && (
+                                  {hasEntered && (
                                     <div className="border-t border-border pt-4">
                                       <p className="text-xs uppercase tracking-widest font-mono text-muted-foreground mb-2">
-                                        Time Remaining
+                                        {(() => {
+                                          const endDate = activeEvent
+                                            ? getRaffleEndDate(activeEvent)
+                                            : event.__endDate;
+                                          const endMs = toMs(
+                                            endDate ?? undefined
+                                          );
+                                          const isEnded =
+                                            endMs !== null &&
+                                            endMs < Date.now();
+                                          return isEnded
+                                            ? "Status"
+                                            : "Time Remaining";
+                                        })()}
                                       </p>
                                       <CountdownTimer
                                         targetDate={
-                                          (activeEvent ?? event).eventDate
+                                          activeEvent
+                                            ? getRaffleEndDate(activeEvent) ??
+                                              undefined
+                                            : event.__endDate ?? undefined
                                         }
+                                        onEnd={loadRaffles}
                                       />
                                     </div>
                                   )}
@@ -1086,16 +1205,39 @@ export default function RafflesPage() {
                                       if (!hasEntered && canAccess && user) {
                                         try {
                                           await api.raffles.enter(event.id);
+                                          const eventName = (
+                                            activeEvent ?? event
+                                          ).name;
+
+                                          addActivity({
+                                            type: "raffle_entry",
+                                            title: "Entered Event Raffle",
+                                            description: `Entered event: ${eventName}`,
+                                            metadata: {
+                                              raffleId: event.id,
+                                              raffleName: eventName,
+                                            },
+                                          });
+
+                                          toast.success(
+                                            "Successfully entered event!",
+                                            {
+                                              description: `You've entered the ${eventName} event`,
+                                            }
+                                          );
+
                                           const entriesResponse =
                                             await api.raffles.getMyEntries();
                                           setMyEntries(entriesResponse.entries);
                                           setEventModalId(null);
                                         } catch (error) {
-                                          alert(
+                                          const message =
                                             error instanceof Error
                                               ? error.message
-                                              : "Failed to enter raffle"
-                                          );
+                                              : "Failed to enter raffle";
+                                          toast.error("Failed to enter event", {
+                                            description: message,
+                                          });
                                         }
                                       }
                                     }}

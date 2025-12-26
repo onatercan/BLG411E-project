@@ -1,119 +1,65 @@
 {
-    "main": {
-        "type": "color",
-        "label": "Base Color",
-        "options": [
-            "#ff0000",
-            "#00ff00",
-            "#0000ff",
-            "#ffffff",
-            "#333333"
-        ]
-    },
-    "collar": {
-        "type": "color",
-        "label": "Collar",
-        "options": [
-            "#ff0000",
-            "#00ff00",
-            "#0000ff",
-            "#ffffff",
-            "#333333"
-        ]
-    },
-    "swoosh": {
-        "type": "color",
-        "label": "Swoosh",
-        "options": [
-            "#ff0000",
-            "#00ff00",
-            "#0000ff",
-            "#ffffff",
-            "#333333"
-        ]
-    },
-    "tongue": {
-        "type": "color",
-        "label": "Tongue",
-        "options": [
-            "#ff0000",
-            "#00ff00",
-            "#0000ff",
-            "#ffffff",
-            "#333333"
-        ]
-    },
-    "eyestay": {
-        "type": "color",
-        "label": "Eyestay",
-        "options": [
-            "#ff0000",
-            "#00ff00",
-            "#0000ff",
-            "#ffffff",
-            "#333333"
-        ]
-    },
-    "laces": {
-        "type": "color",
-        "label": "Shoelaces",
-        "options": [
-            "#ff0000",
-            "#00ff00",
-            "#0000ff",
-            "#ffffff",
-            "#333333"
-        ]
-    },
-    "midsole": {
-        "type": "color",
-        "label": "Midsole",
-        "options": [
-            "#ff0000",
-            "#00ff00",
-            "#0000ff",
-            "#ffffff",
-            "#333333"
-        ]
-    },
-    "nike_logo": {
-        "type": "color",
-        "label": "Logo",
-        "options": [
-            "#ff0000",
-            "#00ff00",
-            "#0000ff",
-            "#ffffff",
-            "#333333"
-        ]
-    },
-    "stitches": {
-        "type": "color",
-        "label": "Stitches",
-        "options": [
-            "#ff0000",
-            "#00ff00",
-            "#0000ff",
-            "#ffffff",
-            "#333333"
-        ]
-    },
-    "sticker_left": {
-        "type": "sticker",
-        "label": "Left Sticker",
-        "options": [
-            "/textures/transparent.png",
-            "/stickers/sticker1.png",
-            "/stickers/sticker2.png"
-        ]
-    },
-    "sticker_right": {
-        "type": "sticker",
-        "label": "Right Sticker",
-        "options": [
-            "/textures/transparent.png",
-            "/stickers/sticker1.png",
-            "/stickers/sticker2.png"
-        ]
-    }
+  "main": {
+    "type": "color",
+    "label": "Base Color",
+    "options": ["#1a1a1a", "#ff0000", "#0066cc", "#ff6600", "#ffffff"]
+  },
+  "collar": {
+    "type": "color",
+    "label": "Collar",
+    "options": ["#000000", "#ff3333", "#0066ff", "#ff9900", "#f0f0f0"]
+  },
+  "swoosh": {
+    "type": "color",
+    "label": "Swoosh",
+    "options": ["#ff0000", "#ffcc00", "#00ccff", "#ffffff", "#000000"]
+  },
+  "tongue": {
+    "type": "color",
+    "label": "Tongue",
+    "options": ["#ffffff", "#ff3333", "#0066ff", "#ffcc00", "#1a1a1a"]
+  },
+  "eyestay": {
+    "type": "color",
+    "label": "Eyestay",
+    "options": ["#000000", "#ff0000", "#0066cc", "#ff6600", "#ffffff"]
+  },
+  "laces": {
+    "type": "color",
+    "label": "Shoelaces",
+    "options": ["#ffffff", "#ff0000", "#ffcc00", "#00ccff", "#000000"]
+  },
+  "midsole": {
+    "type": "color",
+    "label": "Midsole",
+    "options": ["#ffffff", "#ffcc00", "#00ccff", "#ff6600", "#e0e0e0"]
+  },
+  "nike_logo": {
+    "type": "color",
+    "label": "Logo",
+    "options": ["#000000", "#ff0000", "#ffcc00", "#0066cc", "#ffffff"]
+  },
+  "stitches": {
+    "type": "color",
+    "label": "Stitches",
+    "options": ["#ff0000", "#ffcc00", "#00ccff", "#ffffff", "#000000"]
+  },
+  "sticker_left": {
+    "type": "sticker",
+    "label": "Left Sticker",
+    "options": [
+      "/textures/transparent.png",
+      "/stickers/sticker1.png",
+      "/stickers/sticker2.png"
+    ]
+  },
+  "sticker_right": {
+    "type": "sticker",
+    "label": "Right Sticker",
+    "options": [
+      "/textures/transparent.png",
+      "/stickers/sticker1.png",
+      "/stickers/sticker2.png"
+    ]
+  }
 }

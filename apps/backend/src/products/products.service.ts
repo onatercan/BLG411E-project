@@ -213,7 +213,7 @@ export class ProductsService {
     if (!product) {
       throw new NotFoundException('Product not found');
     }
-    await this.productRepository.softDelete(id);
+    await this.productRepository.delete(id);
   }
 
   async createReview(
