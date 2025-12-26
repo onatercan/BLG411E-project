@@ -140,4 +140,8 @@ export class AuthService {
       return null;
     }
   }
+
+  async updateLastSeen(userId: string): Promise<void> {
+    await this.usersService.updateLastSeen(userId);
+  }
 }

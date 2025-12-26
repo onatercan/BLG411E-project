@@ -59,6 +59,9 @@ export class User {
   @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;
 
+  @Column({ type: 'timestamptz', nullable: true })
+  lastSeenAt: Date | null;
+
   /**
    * @note Instead of deleting the user completely, we soft-delete the user and
    * set the `deletedAt` date.

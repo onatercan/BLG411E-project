@@ -10,6 +10,7 @@ import {
 import { User } from "@shared/auth";
 import { api } from "@/lib/api";
 import { useRouter, usePathname } from "next/navigation";
+import { useHeartbeat } from "@/hooks/use-heartbeat";
 
 interface AuthContextType {
   user: User | null;
@@ -27,6 +28,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
+
+  useHeartbeat(!!user);
 
   useEffect(() => {
     if (

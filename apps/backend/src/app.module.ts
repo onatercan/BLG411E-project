@@ -9,6 +9,7 @@ import { AddressesModule } from './addresses/addresses.module';
 import { PaymentMethodsModule } from './payment-methods/payment-methods.module';
 import { RafflesModule } from './raffles/raffles.module';
 import { BadgesModule } from './badges/badges.module';
+import { AdminModule } from './admin/admin.module';
 import { AuthMiddleware } from './auth/auth.middleware';
 
 @Module({
@@ -22,6 +23,7 @@ import { AuthMiddleware } from './auth/auth.middleware';
     PaymentMethodsModule,
     RafflesModule,
     BadgesModule,
+    AdminModule,
   ],
   controllers: [],
   providers: [],

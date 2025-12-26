@@ -11,6 +11,7 @@ import {
 import type { Response } from 'express';
 import { AuthService } from './auth.service';
 import { RegisterDto, LoginDto } from './auth.dto';
+import { User } from 'src/entities/user.entity';
 
 @Controller('auth')
 export class AuthController {
@@ -70,5 +71,17 @@ export class AuthController {
         updatedAt: userWithoutPassword.updatedAt.toISOString(),
       },
     };
+  }
+
+  @Post('heartbeat')
+  @HttpCode(HttpStatus.OK)
+  async heartbeat(@Request() req) {
+    const user = req.user as User | null;
+    if (!user) {
+      return { success: false };
+    }
+
+    await this.authService.updateLastSeen(user.id);
+    return { success: true };
   }
 }

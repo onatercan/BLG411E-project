@@ -39,4 +39,10 @@ export class UsersService {
     });
     return { users, total };
   }
+
+  async updateLastSeen(userId: string): Promise<void> {
+    await this.usersRepository.update(userId, {
+      lastSeenAt: new Date(),
+    });
+  }
 }

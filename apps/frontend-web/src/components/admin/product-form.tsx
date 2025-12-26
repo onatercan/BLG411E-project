@@ -78,7 +78,23 @@ export function ProductForm({
 
         <div className="space-y-2">
           <Label htmlFor="category">Category</Label>
-          <Input id="category" {...form.register("category")} />
+          <select
+            id="category"
+            {...form.register("category")}
+            className="h-9 px-3 pr-8 border border-input bg-background text-sm rounded-none uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-ring appearance-none bg-[url('data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2012%2012%22%3E%3Cpath%20fill%3D%22%23666%22%20d%3D%22M6%209L1%204h10z%22%2F%3E%3C%2Fsvg%3E')] bg-no-repeat bg-[length:12px_12px] bg-[right_0.75rem_center] w-full"
+          >
+            <option value="">Select Category</option>
+            <option value="Running Shoes">Running Shoes</option>
+            <option value="Basketball Shoes">Basketball Shoes</option>
+            <option value="Lifestyle Shoes">Lifestyle Shoes</option>
+            <option value="Training Shoes">Training Shoes</option>
+            <option value="Sneakers">Sneakers</option>
+          </select>
+          {form.formState.errors.category && (
+            <p className="text-sm text-destructive">
+              {form.formState.errors.category.message as string}
+            </p>
+          )}
         </div>
 
         <div className="space-y-2">

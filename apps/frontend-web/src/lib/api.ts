@@ -27,6 +27,9 @@ import {
   CreateRaffleRequest,
   UpdateRaffleRequest,
 } from "@shared/raffles";
+import type {
+  DashboardResponse,
+} from "@shared/admin";
 import { z } from "zod";
 
 const BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://127.0.0.1:8080";
@@ -136,6 +139,14 @@ export const api = {
         credentials: "include",
       });
       return handleResponse<{ user: User | null }>(response);
+    },
+
+    async heartbeat(): Promise<{ success: boolean }> {
+      const response = await fetch(`${BASE_URL}/auth/heartbeat`, {
+        method: "POST",
+        credentials: "include",
+      });
+      return handleResponse<{ success: boolean }>(response);
     },
   },
 
@@ -358,6 +369,15 @@ export const api = {
           credentials: "include",
         });
         return handleResponse<{ message: string }>(response);
+      },
+    },
+    dashboard: {
+      async getStats(): Promise<DashboardResponse> {
+        const response = await fetch(`${BASE_URL}/admin/dashboard`, {
+          method: "GET",
+          credentials: "include",
+        });
+        return handleResponse<DashboardResponse>(response);
       },
     },
   },
