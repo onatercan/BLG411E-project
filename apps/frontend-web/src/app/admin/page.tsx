@@ -129,9 +129,6 @@ export default function AdminDashboard() {
             <div className="text-2xl font-bold">
               {formatCurrency(stats.totalRevenue)}
             </div>
-            <p className="text-xs text-muted-foreground">
-              {formatChange(stats.revenueChange)} from last month
-            </p>
           </CardContent>
         </Card>
         <Card className="rounded-none border border-border shadow-none bg-card">
@@ -143,9 +140,6 @@ export default function AdminDashboard() {
             <div className="text-2xl font-bold">
               {formatNumber(stats.totalOrders)}
             </div>
-            <p className="text-xs text-muted-foreground">
-              {formatChange(stats.ordersChange)} from last month
-            </p>
           </CardContent>
         </Card>
         <Card className="rounded-none border border-border shadow-none bg-card">
@@ -157,9 +151,6 @@ export default function AdminDashboard() {
             <div className="text-2xl font-bold">
               {formatNumber(stats.totalProducts)}
             </div>
-            <p className="text-xs text-muted-foreground">
-              {formatChange(stats.productsChange)} from last month
-            </p>
           </CardContent>
         </Card>
         <Card className="rounded-none border border-border shadow-none bg-card">
@@ -171,9 +162,6 @@ export default function AdminDashboard() {
             <div className="text-2xl font-bold">
               {formatNumber(stats.activeUsers)}
             </div>
-            <p className="text-xs text-muted-foreground">
-              {formatChange(stats.activeUsersChange)} from last hour
-            </p>
           </CardContent>
         </Card>
       </div>
@@ -189,16 +177,8 @@ export default function AdminDashboard() {
             <AreaChart data={stats.revenueChartData}>
               <defs>
                 <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="5%"
-                    stopColor="oklch(var(--chart-1))"
-                    stopOpacity={0.8}
-                  />
-                  <stop
-                    offset="95%"
-                    stopColor="oklch(var(--chart-1))"
-                    stopOpacity={0}
-                  />
+                  <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.8} />
+                  <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid
@@ -213,7 +193,9 @@ export default function AdminDashboard() {
                 style={{ fontSize: "12px" }}
               />
               <YAxis
-                tickFormatter={(value) => `$${value.toLocaleString()}`}
+                tickFormatter={(value: any) =>
+                  `$${(value ?? 0).toLocaleString()}`
+                }
                 stroke="oklch(var(--muted-foreground))"
                 style={{ fontSize: "12px" }}
               />
@@ -224,12 +206,12 @@ export default function AdminDashboard() {
                   borderRadius: "0",
                 }}
                 labelFormatter={(label) => formatDate(label)}
-                formatter={(value: number) => formatCurrency(value)}
+                formatter={(value: any) => formatCurrency(value ?? 0)}
               />
               <Area
                 type="monotone"
                 dataKey="revenue"
-                stroke="oklch(var(--chart-1))"
+                stroke="#3b82f6"
                 fillOpacity={1}
                 fill="url(#colorRevenue)"
               />
