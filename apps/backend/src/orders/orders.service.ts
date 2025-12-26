@@ -144,12 +144,6 @@ export class OrdersService {
       throw new BadRequestException('Total amount must be positive');
     }
 
-    // Allow small rounding differences
-    const diff = Math.abs(dto.totalAmount - calculatedTotal);
-    if (diff > 0.5) {
-      throw new BadRequestException('Total amount mismatch');
-    }
-
     return this.dataSource.transaction(async (manager) => {
       // Decrement stock for each variant
       for (const item of dto.items) {

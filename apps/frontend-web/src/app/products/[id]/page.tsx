@@ -25,6 +25,7 @@ export default function ProductDetailPage() {
   const productId = params.id as string;
   const { data: product, isLoading, error } = useProduct(productId);
   const [isSelectedSizeInStock, setIsSelectedSizeInStock] = useState(true);
+  const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [unavailableSizes, setUnavailableSizes] = useState<
     { size: string; stock: number }[]
   >([]);
@@ -145,6 +146,7 @@ export default function ProductDetailPage() {
             <ProductInfoTop
               product={product}
               onSizeSelectionChange={(size, inStock) => {
+                setSelectedSize(size);
                 setIsSelectedSizeInStock(inStock);
               }}
               onUnavailableSizesChange={(sizes) => {
@@ -154,6 +156,7 @@ export default function ProductDetailPage() {
             <ProductActions
               product={product}
               isSizeInStock={isSelectedSizeInStock}
+              selectedSize={selectedSize}
             />
           </div>
         </div>

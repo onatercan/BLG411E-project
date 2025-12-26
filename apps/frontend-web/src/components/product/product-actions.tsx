@@ -13,9 +13,10 @@ import { getImageUrl } from "@/lib/utils";
 interface ProductActionsProps {
   product: Product;
   isSizeInStock?: boolean;
+  selectedSize?: string | null;
 }
 
-export function ProductActions({ product, isSizeInStock = true }: ProductActionsProps) {
+export function ProductActions({ product, isSizeInStock = true, selectedSize }: ProductActionsProps) {
   // Helper to safely convert to number
   const toNumber = (value: number | string | null | undefined): number => {
     if (value === null || value === undefined) return 0;
@@ -34,10 +35,42 @@ export function ProductActions({ product, isSizeInStock = true }: ProductActions
   const handleAddToCart = () => {
     if (stock === 0) return;
     
+    let variantId: string;
+    let price: number;
+    
+    if (product.variants && product.variants.length > 0) {
+      let selectedVariant = product.variants.find(
+        (v) => selectedSize && v.size === selectedSize
+      );
+      
+      if (!selectedVariant) {
+        selectedVariant = product.variants.find((v) => v.stockQuantity > 0);
+      }
+      
+      if (!selectedVariant) {
+        selectedVariant = product.variants[0];
+      }
+      
+      if (!selectedVariant) {
+        alert("No variant available for this product");
+        return;
+      }
+      
+      variantId = selectedVariant.id;
+      const basePrice = typeof product.price === 'string' ? parseFloat(product.price) : product.price;
+      const priceModifier = typeof selectedVariant.priceModifier === 'number' 
+        ? selectedVariant.priceModifier 
+        : parseFloat(String(selectedVariant.priceModifier || 0));
+      price = basePrice + priceModifier;
+    } else {
+      alert("This product has no variants. Please contact support.");
+      return;
+    }
+    
     setIsAddingToCart(true);
-    const price = typeof product.price === 'string' ? parseFloat(product.price) : product.price;
     addToCart({
       productId: product.id,
+      productVariantId: variantId,
       productName: product.name,
       price,
       image: getImageUrl(product.images[0] || ""),

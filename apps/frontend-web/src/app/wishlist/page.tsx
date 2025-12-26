@@ -188,11 +188,28 @@ export default function WishlistPage() {
   });
 
   const handleMoveToCart = (product: ProductWithDetails) => {
-    const price = product.salePrice || product.price;
+    if (!product.variants || product.variants.length === 0) {
+      alert("This product has no variants. Please contact support.");
+      return;
+    }
+    
+    const availableVariant = product.variants.find((v) => v.stockQuantity > 0) || product.variants[0];
+    if (!availableVariant) {
+      alert("No variant available for this product");
+      return;
+    }
+    
+    const basePrice = product.salePrice || product.price;
+    const priceModifier = typeof availableVariant.priceModifier === 'number' 
+      ? availableVariant.priceModifier 
+      : parseFloat(String(availableVariant.priceModifier || 0));
+    const price = (typeof basePrice === "number" ? basePrice : parseFloat(basePrice)) + priceModifier;
+    
     addToCart({
       productId: product.id,
+      productVariantId: availableVariant.id,
       productName: product.name,
-      price: typeof price === "number" ? price : parseFloat(price),
+      price,
       image: getImageUrl(product.images[0] || ""),
     });
   };

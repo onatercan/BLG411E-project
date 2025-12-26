@@ -10,6 +10,7 @@ import {
 
 interface CartItem {
   productId: string;
+  productVariantId: string;
   productName: string;
   price: number;
   image: string;
@@ -45,10 +46,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const addItem = (item: Omit<CartItem, "quantity">) => {
     setItems((prev) => {
-      const existing = prev.find((i) => i.productId === item.productId);
+      const existing = prev.find((i) => i.productVariantId === item.productVariantId);
       if (existing) {
         return prev.map((i) =>
-          i.productId === item.productId
+          i.productVariantId === item.productVariantId
             ? { ...i, quantity: i.quantity + 1 }
             : i
         );
@@ -57,18 +58,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const removeItem = (productId: string) => {
-    setItems((prev) => prev.filter((item) => item.productId !== productId));
+  const removeItem = (productVariantId: string) => {
+    setItems((prev) => prev.filter((item) => item.productVariantId !== productVariantId));
   };
 
-  const updateQuantity = (productId: string, quantity: number) => {
+  const updateQuantity = (productVariantId: string, quantity: number) => {
     if (quantity <= 0) {
-      removeItem(productId);
+      removeItem(productVariantId);
       return;
     }
     setItems((prev) =>
       prev.map((item) =>
-        item.productId === productId ? { ...item, quantity } : item
+        item.productVariantId === productVariantId ? { ...item, quantity } : item
       )
     );
   };

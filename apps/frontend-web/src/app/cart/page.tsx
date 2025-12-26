@@ -78,7 +78,7 @@ export default function CartPage() {
 
               <div className="space-y-4">
                 {items.map((item) => (
-                  <Card key={item.productId} className="rounded-none">
+                  <Card key={item.productVariantId} className="rounded-none">
                     <CardContent className="p-6">
                       <div className="flex gap-6">
                         <Link
@@ -112,7 +112,7 @@ export default function CartPage() {
                                 className="h-8 w-8 rounded-none"
                                 onClick={() =>
                                   updateQuantity(
-                                    item.productId,
+                                    item.productVariantId,
                                     item.quantity - 1
                                   )
                                 }
@@ -128,7 +128,7 @@ export default function CartPage() {
                                 className="h-8 w-8 rounded-none"
                                 onClick={() =>
                                   updateQuantity(
-                                    item.productId,
+                                    item.productVariantId,
                                     item.quantity + 1
                                   )
                                 }
@@ -143,7 +143,7 @@ export default function CartPage() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                onClick={() => removeItem(item.productId)}
+                                onClick={() => removeItem(item.productVariantId)}
                                 className="text-muted-foreground hover:text-foreground"
                               >
                                 <X className="h-5 w-5" />

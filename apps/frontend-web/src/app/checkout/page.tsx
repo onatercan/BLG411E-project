@@ -151,7 +151,7 @@ export default function CheckoutPage() {
           country: selectedAddress.country,
         },
         items: items.map((item) => ({
-          productVariantId: item.productId,
+          productVariantId: item.productVariantId,
           productName: item.productName,
           price: item.price,
           quantity: item.quantity,

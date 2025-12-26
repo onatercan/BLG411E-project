@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Plus, Trash2, Upload, X } from "lucide-react";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { getImageUrl } from "@/lib/utils";
 
 type ProductFormValues = CreateProductRequest | UpdateProductRequest;
@@ -46,6 +46,20 @@ export function ProductForm({
       variants: [],
     },
   });
+
+  useEffect(() => {
+    if (defaultValues && Object.keys(defaultValues).length > 0) {
+      const resetValues = {
+        ...defaultValues,
+        variants:
+          defaultValues.variants?.map((v) => ({
+            ...v,
+            priceModifier: v.priceModifier ?? 0,
+          })) || [],
+      };
+      form.reset(resetValues);
+    }
+  }, [defaultValues]);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -88,8 +102,70 @@ export function ProductForm({
     }
   };
 
+  const generateSKU = (
+    productName: string,
+    size: string,
+    color: string
+  ): string => {
+    const namePart = productName
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "")
+      .substring(0, 6);
+    const sizePart = size.replace(/[^0-9.]/g, "").padStart(4, "0");
+    const colorPart = color
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "")
+      .substring(0, 3);
+    return `${namePart}-${sizePart}-${colorPart}`;
+  };
+
+  const usShoeSizes: number[] = [];
+  for (let size = 4; size <= 15; size += 0.5) {
+    usShoeSizes.push(size);
+  }
+
+  const handleFormSubmit = useCallback(async () => {
+    if (isLoading) return;
+
+    const formData = form.getValues();
+    const productName = formData.name || "";
+
+    if (formData.variants) {
+      const uuidRegex =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      formData.variants = formData.variants.map((v: any) => {
+        const cleaned: any = {
+          sku: v.sku || generateSKU(productName, v.size || "", v.color || ""),
+          size: v.size,
+          color: v.color,
+          stockQuantity: v.stockQuantity,
+          priceModifier: v.priceModifier ?? 0,
+        };
+        if (
+          isEdit &&
+          v.id &&
+          typeof v.id === "string" &&
+          uuidRegex.test(v.id)
+        ) {
+          cleaned.id = v.id;
+        }
+        return cleaned;
+      });
+      form.setValue("variants", formData.variants);
+    }
+
+    const isValid = await form.trigger();
+    if (!isValid) {
+      console.log("Form validation errors:", form.formState.errors);
+      console.log("Form values:", form.getValues());
+      return;
+    }
+
+    await onSubmit(formData);
+  }, [isLoading, isEdit, form, onSubmit]);
+
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+    <form onSubmit={(e) => e.preventDefault()} className="space-y-8">
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="name">Product Name</Label>
@@ -145,7 +221,6 @@ export function ProductForm({
             {...form.register("stock", { valueAsNumber: true })}
           />
         </div>
-
       </div>
 
       <div className="space-y-2">
@@ -186,7 +261,8 @@ export function ProductForm({
             </Button>
             {selectedFiles.length > 0 && (
               <span className="text-sm text-muted-foreground">
-                {selectedFiles.length} file{selectedFiles.length !== 1 ? "s" : ""} selected
+                {selectedFiles.length} file
+                {selectedFiles.length !== 1 ? "s" : ""} selected
               </span>
             )}
           </div>
@@ -210,22 +286,26 @@ export function ProductForm({
               ))}
             </div>
           )}
-          {isEdit && defaultValues?.images && defaultValues.images.length > 0 && (
-            <div className="space-y-2">
-              <Label className="text-sm text-muted-foreground">Existing Images</Label>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {defaultValues.images.map((url, index) => (
-                  <div key={index} className="relative">
-                    <img
-                      src={getImageUrl(url)}
-                      alt={`Existing ${index + 1}`}
-                      className="w-full h-32 object-cover border border-border"
-                    />
-                  </div>
-                ))}
+          {isEdit &&
+            defaultValues?.images &&
+            defaultValues.images.length > 0 && (
+              <div className="space-y-2">
+                <Label className="text-sm text-muted-foreground">
+                  Existing Images
+                </Label>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {defaultValues.images.map((url, index) => (
+                    <div key={index} className="relative">
+                      <img
+                        src={getImageUrl(url)}
+                        alt={`Existing ${index + 1}`}
+                        className="w-full h-32 object-cover border border-border"
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
         </div>
       </div>
 
@@ -254,24 +334,32 @@ export function ProductForm({
         {fields.map((field, index) => (
           <div
             key={field.id}
-            className="grid gap-4 md:grid-cols-6 items-end border-b pb-4"
+            className="grid gap-4 md:grid-cols-5 items-end border-b pb-4"
           >
-            {/* Hidden ID input for updates */}
             <input type="hidden" {...form.register(`variants.${index}.id`)} />
+            <input type="hidden" {...form.register(`variants.${index}.sku`)} />
 
-            <div className="space-y-2 md:col-span-2">
-              <Label>SKU</Label>
-              <Input
-                {...form.register(`variants.${index}.sku`)}
-                placeholder="SKU-123"
-              />
-            </div>
             <div className="space-y-2">
-              <Label>Size</Label>
-              <Input
+              <Label>Size (US)</Label>
+              <select
                 {...form.register(`variants.${index}.size`)}
-                placeholder="42"
-              />
+                className="h-9 px-3 pr-8 border border-input bg-background text-sm rounded-none uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-ring appearance-none bg-[url('data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2012%2012%22%3E%3Cpath%20fill%3D%22%23666%22%20d%3D%22M6%209L1%204h10z%22%2F%3E%3C%2Fsvg%3E')] bg-no-repeat bg-[length:12px_12px] bg-[right_0.75rem_center] w-full"
+              >
+                <option value="">Select Size</option>
+                {usShoeSizes.map((size) => (
+                  <option key={size} value={size.toString()}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+              {form.formState.errors.variants?.[index]?.size && (
+                <p className="text-sm text-destructive">
+                  {
+                    form.formState.errors.variants[index]?.size
+                      ?.message as string
+                  }
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               <Label>Color</Label>
@@ -279,6 +367,14 @@ export function ProductForm({
                 {...form.register(`variants.${index}.color`)}
                 placeholder="Red"
               />
+              {form.formState.errors.variants?.[index]?.color && (
+                <p className="text-sm text-destructive">
+                  {
+                    form.formState.errors.variants[index]?.color
+                      ?.message as string
+                  }
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               <Label>Stock</Label>
@@ -288,7 +384,17 @@ export function ProductForm({
                   valueAsNumber: true,
                 })}
               />
+              {form.formState.errors.variants?.[index]?.stockQuantity && (
+                <p className="text-sm text-destructive">
+                  {
+                    form.formState.errors.variants[index]?.stockQuantity
+                      ?.message as string
+                  }
+                </p>
+              )}
             </div>
+            <div className="flex-1" />
+
             <div className="flex justify-end">
               <Button
                 type="button"
@@ -305,7 +411,8 @@ export function ProductForm({
       </div>
 
       <Button
-        type="submit"
+        type="button"
+        onClick={handleFormSubmit}
         className="w-full md:w-auto rounded-none uppercase font-bold"
         disabled={isLoading}
       >
@@ -314,4 +421,3 @@ export function ProductForm({
     </form>
   );
 }
-

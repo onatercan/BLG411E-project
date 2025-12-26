@@ -3,7 +3,7 @@
 import { ProductForm } from "@/components/admin/product-form";
 import { api } from "@/lib/api";
 import { useRouter, useParams } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ProductWithReviews } from "@shared/products";
 
 export default function EditProductPage() {
@@ -11,7 +11,9 @@ export default function EditProductPage() {
   const params = useParams();
   const id = params.id as string;
   const [product, setProduct] = useState<ProductWithReviews | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingProduct, setIsLoadingProduct] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const selectedFilesRef = useRef<File[]>([]);
 
   useEffect(() => {
     loadProduct();
@@ -26,24 +28,40 @@ export default function EditProductPage() {
       alert("Failed to load product");
       router.push("/admin/products");
     } finally {
-      setIsLoading(false);
+      setIsLoadingProduct(false);
     }
+  };
+
+  const handleFilesSelected = (files: File[]) => {
+    selectedFilesRef.current = files;
   };
 
   const handleSubmit = async (data: any) => {
-    setIsLoading(true);
+    setIsSubmitting(true);
     try {
-      await api.admin.products.update(id, data);
+      let imageUrls: string[] = [...(product?.images || [])];
+
+      if (selectedFilesRef.current.length > 0) {
+        const uploadResponse = await api.admin.products.uploadFiles(selectedFilesRef.current);
+        imageUrls = [...imageUrls, ...uploadResponse.files];
+      }
+
+      const productData = {
+        ...data,
+        images: imageUrls,
+      };
+
+      await api.admin.products.update(id, productData);
       router.push("/admin/products");
     } catch (error) {
       console.error("Failed to update product", error);
-      alert("Failed to update product");
+      alert("Failed to update product. Please try again.");
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
 
-  if (isLoading && !product) {
+  if (isLoadingProduct && !product) {
     return <div>Loading...</div>;
   }
 
@@ -83,8 +101,9 @@ export default function EditProductPage() {
         <ProductForm 
             defaultValues={defaultValues} 
             onSubmit={handleSubmit} 
-            isLoading={isLoading} 
+            isLoading={isSubmitting} 
             isEdit={true}
+            onFilesSelected={handleFilesSelected}
         />
       </div>
     </div>

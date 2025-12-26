@@ -79,7 +79,7 @@ export function CartDropdown() {
             ) : (
               <div className="divide-y">
                 {items.map((item) => (
-                  <div key={item.productId} className="p-4 flex gap-4">
+                  <div key={item.productVariantId} className="p-4 flex gap-4">
                     <Link
                       href={`/explore/${item.productId}`}
                       onClick={() => setIsOpen(false)}
@@ -115,7 +115,7 @@ export function CartDropdown() {
                             size="icon"
                             className="h-6 w-6 rounded-none"
                             onClick={() =>
-                              updateQuantity(item.productId, item.quantity - 1)
+                              updateQuantity(item.productVariantId, item.quantity - 1)
                             }
                           >
                             <span className="text-xs">−</span>
@@ -128,7 +128,7 @@ export function CartDropdown() {
                             size="icon"
                             className="h-6 w-6 rounded-none"
                             onClick={() =>
-                              updateQuantity(item.productId, item.quantity + 1)
+                              updateQuantity(item.productVariantId, item.quantity + 1)
                             }
                           >
                             <span className="text-xs">+</span>
@@ -138,7 +138,7 @@ export function CartDropdown() {
                           variant="ghost"
                           size="icon"
                           className="h-6 w-6 ml-auto"
-                          onClick={() => removeItem(item.productId)}
+                          onClick={() => removeItem(item.productVariantId)}
                         >
                           <X className="h-4 w-4" />
                         </Button>
